@@ -1,0 +1,84 @@
+using System.Globalization;
+using System.IO;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Windows.Media;
+using MarfaWidgetDesigner.Models;
+
+namespace MarfaWidgetDesigner.Services;
+
+public static class AndroidLayoutExportService
+{
+    private static readonly HashSet<string> SupportedTypes =
+        new(StringComparer.OrdinalIgnoreCase) { "name", "value", "unit", "status", "updated" };
+
+    public static async Task ExportAsync(string path, WidgetLayout layout)
+    {
+        var elements = new JsonArray();
+
+        foreach (var element in layout.Elements)
+        {
+            if (!SupportedTypes.Contains(element.Type))
+                throw new InvalidDataException($"Android не поддерживает тип элемента «{element.Type}».");
+
+            var color = ParseArgb(element.Color);
+            elements.Add(new JsonObject
+            {
+                ["type"] = element.Type.ToLowerInvariant(),
+                ["size"] = Math.Clamp((int)Math.Round(element.FontSize), 8, 36),
+                ["color"] = color,
+                ["x"] = Math.Clamp(element.X, 0, 0.98),
+                ["y"] = Math.Clamp(element.Y, 0, 0.98)
+            });
+        }
+
+        var output = new JsonObject
+        {
+            ["FormatVersion"] = 1,
+            ["Name"] = layout.Name,
+            ["Width"] = layout.Width,
+            ["Height"] = layout.Height,
+            ["BackgroundColor"] = layout.BackgroundColor,
+            ["BelowColor"] = ParseArgb(layout.BelowValueColor),
+            ["Thresholds"] = new JsonArray
+            {
+                new JsonObject
+                {
+                    ["value"] = layout.Threshold1,
+                    ["color"] = ParseArgb(layout.Threshold1Color)
+                },
+                new JsonObject
+                {
+                    ["value"] = layout.Threshold2,
+                    ["color"] = ParseArgb(layout.Threshold2Color)
+                }
+            },
+            ["Elements"] = elements
+        };
+
+        if (layout.Threshold1 >= layout.Threshold2)
+            throw new InvalidDataException("Порог 1 должен быть меньше порога 2.");
+
+        var json = output.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+        await File.WriteAllTextAsync(path, json);
+    }
+
+    private static int ParseArgb(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            throw new InvalidDataException("У элемента не задан цвет.");
+
+        try
+        {
+            var color = (Color)ColorConverter.ConvertFromString(value)!;
+            var argb = ((uint)color.A << 24) | ((uint)color.R << 16) |
+                       ((uint)color.G << 8) | color.B;
+            return unchecked((int)argb);
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidDataException(
+                $"Неверный цвет «{value}». Используйте HEX вида #AARRGGBB или #RRGGBB.", ex);
+        }
+    }
+}
