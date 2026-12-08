@@ -108,9 +108,17 @@
                         </StackPanel>
                         <Button Content="Применить свойства" Click="ApplyProperties_Click" Background="#285FAE" Margin="0,8,0,0"/>
                         <Separator Margin="0,16"/>
-                        <TextBlock Text="ФОН ХОЛСТА (HEX)" />
-                        <TextBox x:Name="BackgroundBox" Text="#252B34"/>
-                        <Button Content="Применить фон" Click="ApplyBackground_Click"/>
+                        <TextBlock Text="ЦВЕТ ФОНА ВИДЖЕТА" FontWeight="Bold" Foreground="#91B9F5"/>
+                        <TextBlock Text="HEX (#AARRGGBB или #RRGGBB)"/>
+                        <TextBox x:Name="BackgroundBox" Text="#00000000"/>
+                        <WrapPanel Margin="0,4,0,2">
+                            <Button Content="Прозрачный" Click="BackgroundTransparent_Click"/>
+                            <Button Content="Тёмный" Click="BackgroundDark_Click"/>
+                            <Button Content="Синий" Click="BackgroundBlue_Click"/>
+                            <Button Content="Зелёный" Click="BackgroundGreen_Click"/>
+                            <Button Content="Красный" Click="BackgroundRed_Click"/>
+                        </WrapPanel>
+                        <Button Content="Применить фон" Click="ApplyBackground_Click" Background="#285FAE"/>
                         <Separator Margin="0,14"/>
                         <TextBlock Text="ЦВЕТ ЗНАЧЕНИЯ ПО ПОРОГАМ" FontWeight="Bold" Foreground="#91B9F5"/>
                         <TextBlock Text="Ниже первого порога (HEX)"/>
