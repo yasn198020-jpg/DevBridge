@@ -1,0 +1,441 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using Microsoft.Win32;
+using MarfaWidgetDesigner.Models;
+using MarfaWidgetDesigner.Services;
+
+namespace MarfaWidgetDesigner;
+
+public partial class MainWindow : Window
+{
+    private WidgetLayout _layout = new();
+    private WidgetElement? _selected;
+    private bool _updatingInspector;
+    private bool _dragging;
+    private Point _dragOffset;
+    private string? _currentFile;
+    private double _zoom = 1.0;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        DesignCanvas.MouseMove += DesignCanvas_MouseMove;
+        DesignCanvas.MouseLeftButtonUp += DesignCanvas_MouseLeftButtonUp;
+        ElementsList.ItemsSource = _layout.Elements;
+        RefreshCanvas();
+        UpdateInspector();
+    }
+
+    private void New_Click(object sender, RoutedEventArgs e)
+    {
+        _layout = new WidgetLayout();
+        _currentFile = null;
+        _selected = null;
+        ElementsList.ItemsSource = _layout.Elements;
+        WidthBox.Text = _layout.Width.ToString(CultureInfo.InvariantCulture);
+        HeightBox.Text = _layout.Height.ToString(CultureInfo.InvariantCulture);
+        BackgroundBox.Text = _layout.BackgroundColor;
+        LoadColorRules();
+        RefreshCanvas();
+        UpdateInspector();
+        StatusText.Text = "Создан новый макет";
+    }
+
+    private async void Open_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Filter = "Макет Marfa (*.json)|*.json|Все файлы (*.*)|*.*",
+            DefaultExt = ".json"
+        };
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            _layout = await LayoutFileService.LoadAsync(dialog.FileName);
+            _currentFile = dialog.FileName;
+            _selected = null;
+            ElementsList.ItemsSource = _layout.Elements;
+            WidthBox.Text = _layout.Width.ToString(CultureInfo.InvariantCulture);
+            HeightBox.Text = _layout.Height.ToString(CultureInfo.InvariantCulture);
+            BackgroundBox.Text = _layout.BackgroundColor;
+            LoadColorRules();
+            RefreshCanvas();
+            UpdateInspector();
+            StatusText.Text = $"Открыт: {System.IO.Path.GetFileName(_currentFile)}";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Не удалось открыть макет:\n{ex.Message}", "Marfa Widget Designer",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private async void Save_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(_currentFile))
+        {
+            var dialog = new SaveFileDialog
+            {
+                Filter = "Макет Marfa (*.json)|*.json",
+                DefaultExt = ".json",
+                FileName = "widget-layout.json"
+            };
+            if (dialog.ShowDialog() != true) return;
+            _currentFile = dialog.FileName;
+        }
+
+        try
+        {
+            await LayoutFileService.SaveAsync(_currentFile, _layout);
+            StatusText.Text = $"Сохранено: {System.IO.Path.GetFileName(_currentFile)}";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Не удалось сохранить макет:\n{ex.Message}", "Marfa Widget Designer",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private async void ExportAndroid_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Filter = "Android widget layout (*.json)|*.json",
+            DefaultExt = ".json",
+            FileName = "android-widget-layout.json"
+        };
+        if (dialog.ShowDialog() != true) return;
+
+        try
+        {
+            ApplyColorRules();
+            await AndroidLayoutExportService.ExportAsync(dialog.FileName, _layout);
+            StatusText.Text = $"Android-макет экспортирован: {System.IO.Path.GetFileName(dialog.FileName)}";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Не удалось экспортировать Android-макет:\n{ex.Message}",
+                "Marfa Widget Designer", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void AddName_Click(object sender, RoutedEventArgs e) =>
+        AddElement("name", "Датчик температуры", 16, "#FFFFFFFF", "Bold", 0.08, 0.12);
+
+    private void AddValue_Click(object sender, RoutedEventArgs e) =>
+        AddElement("value", "23.5", 30, "#FF72B7FF", "Bold", 0.08, 0.38);
+
+    private void AddUnit_Click(object sender, RoutedEventArgs e) =>
+        AddElement("unit", "°C", 16, "#FFB8C0CC", "Normal", 0.55, 0.48);
+
+    private void AddStatus_Click(object sender, RoutedEventArgs e) =>
+        AddElement("status", "ONLINE", 12, "#FF62D69B", "Bold", 0.08, 0.78);
+
+    private void AddUpdated_Click(object sender, RoutedEventArgs e) =>
+        AddElement("updated", "Обновлено: 12:45", 10, "#FFBDBDBD", "Normal", 0.08, 0.88);
+
+    private void AddElement(string type, string text, double size, string color, string weight, double x, double y)
+    {
+        var element = new WidgetElement
+        {
+            Type = type, Text = text, FontSize = size, Color = color,
+            FontWeight = weight, X = x, Y = y
+        };
+        _layout.Elements.Add(element);
+        ElementsList.SelectedItem = element;
+        RefreshCanvas();
+        StatusText.Text = $"Добавлен элемент: {type}";
+    }
+
+    private void Delete_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selected == null) return;
+        var removed = _selected;
+        _layout.Elements.Remove(removed);
+        _selected = null;
+        ElementsList.SelectedItem = null;
+        RefreshCanvas();
+        UpdateInspector();
+        StatusText.Text = "Элемент удалён";
+    }
+
+    private void Duplicate_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selected == null) return;
+        var copy = new WidgetElement
+        {
+            Type = _selected.Type,
+            Text = _selected.Text,
+            X = Math.Clamp(_selected.X + 0.04, 0, 0.98),
+            Y = Math.Clamp(_selected.Y + 0.04, 0, 0.98),
+            FontSize = _selected.FontSize,
+            Color = _selected.Color,
+            FontWeight = _selected.FontWeight,
+            Opacity = _selected.Opacity,
+            Alignment = _selected.Alignment
+        };
+        _layout.Elements.Add(copy);
+        ElementsList.SelectedItem = copy;
+        RefreshCanvas();
+        UpdateInspector();
+        StatusText.Text = "Элемент дублирован";
+    }
+
+    private void ZoomIn_Click(object sender, RoutedEventArgs e) => SetZoom(_zoom + 0.1);
+
+    private void ZoomOut_Click(object sender, RoutedEventArgs e) => SetZoom(_zoom - 0.1);
+
+    private void ZoomReset_Click(object sender, RoutedEventArgs e) => SetZoom(1.0);
+
+    private void SetZoom(double value)
+    {
+        _zoom = Math.Clamp(Math.Round(value, 2), 0.5, 2.0);
+        DesignCanvas.LayoutTransform = new ScaleTransform(_zoom, _zoom);
+        ZoomLabel.Text = $"{_zoom:P0}";
+    }
+
+    private void ElementsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        _selected = ElementsList.SelectedItem as WidgetElement;
+        UpdateInspector();
+        RefreshCanvas();
+    }
+
+    private void CanvasSize_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (!IsLoaded || !double.TryParse(WidthBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var w)
+            || !double.TryParse(HeightBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var h)) return;
+        if (w < 80 || w > 1000 || h < 60 || h > 1000) return;
+        _layout.Width = w;
+        _layout.Height = h;
+        RefreshCanvas();
+    }
+
+    private void ElementProperty_Changed(object sender, TextChangedEventArgs e)
+    {
+        ApplyInspectorToSelected();
+    }
+
+    private void ApplyInspectorToSelected()
+    {
+        if (_updatingInspector || _selected == null) return;
+        if (double.TryParse(FontSizeBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var size))
+            _selected.FontSize = Math.Clamp(size, 6, 96);
+        if (double.TryParse(OpacityBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var opacity))
+            _selected.Opacity = Math.Clamp(opacity, 0, 1);
+        if (double.TryParse(XBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var x))
+            _selected.X = Math.Clamp(x, 0, 1);
+        if (double.TryParse(YBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var y))
+            _selected.Y = Math.Clamp(y, 0, 1);
+        _selected.Text = ElementTextBox.Text;
+        _selected.Color = ColorBox.Text;
+        _selected.FontWeight = WeightBox.Text;
+        _selected.Alignment = AlignmentBox.Text;
+        RefreshCanvas();
+    }
+
+    private void ApplyProperties_Click(object sender, RoutedEventArgs e)
+    {
+        ApplyInspectorToSelected();
+        StatusText.Text = "Свойства применены";
+    }
+
+    private void ApplyBackground_Click(object sender, RoutedEventArgs e)
+    {
+        _layout.BackgroundColor = BackgroundBox.Text.Trim();
+        RefreshCanvas();
+        StatusText.Text = "Фон применён";
+    }
+
+    private void ApplyColorRules_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            ApplyColorRules();
+            StatusText.Text = "Правила изменения цвета применены";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Цветовые правила", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void LoadColorRules()
+    {
+        if (BelowValueColorBox == null) return;
+        BelowValueColorBox.Text = _layout.BelowValueColor;
+        Threshold1Box.Text = _layout.Threshold1.ToString(CultureInfo.InvariantCulture);
+        Threshold1ColorBox.Text = _layout.Threshold1Color;
+        Threshold2Box.Text = _layout.Threshold2.ToString(CultureInfo.InvariantCulture);
+        Threshold2ColorBox.Text = _layout.Threshold2Color;
+    }
+
+    private void ApplyColorRules()
+    {
+        if (!double.TryParse(Threshold1Box.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var first) ||
+            !double.TryParse(Threshold2Box.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var second) ||
+            first >= second)
+            throw new InvalidDataException("Пороги должны быть числами, первый порог должен быть меньше второго.");
+
+        ValidateColor(BelowValueColorBox.Text);
+        ValidateColor(Threshold1ColorBox.Text);
+        ValidateColor(Threshold2ColorBox.Text);
+        _layout.BelowValueColor = BelowValueColorBox.Text.Trim();
+        _layout.Threshold1 = first;
+        _layout.Threshold1Color = Threshold1ColorBox.Text.Trim();
+        _layout.Threshold2 = second;
+        _layout.Threshold2Color = Threshold2ColorBox.Text.Trim();
+    }
+
+    private static void ValidateColor(string value)
+    {
+        try
+        {
+            _ = ColorConverter.ConvertFromString(value)
+                ?? throw new FormatException();
+        }
+        catch
+        {
+            throw new InvalidDataException($"Неверный цвет «{value}». Используйте #AARRGGBB или #RRGGBB.");
+        }
+    }
+
+    private void UpdateInspector()
+    {
+        if (DeleteElementButton != null) DeleteElementButton.IsEnabled = _selected != null;
+        if (DuplicateElementButton != null) DuplicateElementButton.IsEnabled = _selected != null;
+        _updatingInspector = true;
+        var item = _selected;
+        TypeBox.Text = item?.Type ?? "";
+        ElementTextBox.Text = item?.Text ?? "";
+        FontSizeBox.Text = item?.FontSize.ToString(CultureInfo.InvariantCulture) ?? "";
+        ColorBox.Text = item?.Color ?? "";
+        WeightBox.Text = item?.FontWeight ?? "";
+        OpacityBox.Text = item?.Opacity.ToString(CultureInfo.InvariantCulture) ?? "";
+        AlignmentBox.Text = item?.Alignment ?? "";
+        XBox.Text = item?.X.ToString("0.###", CultureInfo.InvariantCulture) ?? "";
+        YBox.Text = item?.Y.ToString("0.###", CultureInfo.InvariantCulture) ?? "";
+        _updatingInspector = false;
+    }
+
+    private void RefreshCanvas()
+    {
+        if (DesignCanvas == null) return;
+        DesignCanvas.Width = _layout.Width;
+        DesignCanvas.Height = _layout.Height;
+        // The blue frame is the exact boundary of the widget preview.
+        if (WidgetFrame != null)
+        {
+            WidgetFrame.Width = _layout.Width + 4;
+            WidgetFrame.Height = _layout.Height + 4;
+        }
+        DesignCanvas.Background = CreateBrush(_layout.BackgroundColor, Color.FromRgb(37, 43, 52));
+        DesignCanvas.Children.Clear();
+
+        foreach (var item in _layout.Elements)
+        {
+            var text = new TextBlock
+            {
+                Text = item.Text,
+                FontSize = Math.Clamp(item.FontSize, 6, 96),
+                FontWeight = string.Equals(item.FontWeight, "Bold", StringComparison.OrdinalIgnoreCase)
+                    ? FontWeights.Bold : FontWeights.Normal,
+                Foreground = CreateBrush(item.Color, Colors.White),
+                Opacity = Math.Clamp(item.Opacity, 0, 1),
+                TextAlignment = ParseAlignment(item.Alignment),
+                Padding = new Thickness(4, 2, 4, 2),
+                MaxWidth = Math.Max(40, _layout.Width * 0.9)
+            };
+            var border = new Border
+            {
+                Child = text,
+                BorderBrush = item == _selected ? Brushes.DeepSkyBlue : Brushes.Transparent,
+                BorderThickness = new Thickness(item == _selected ? 1.5 : 0),
+                Background = item == _selected ? new SolidColorBrush(Color.FromArgb(35, 70, 150, 255)) : Brushes.Transparent,
+                Cursor = Cursors.SizeAll,
+                Tag = item
+            };
+            border.MouseLeftButtonDown += Element_MouseLeftButtonDown;
+            Canvas.SetLeft(border, item.X * _layout.Width);
+            Canvas.SetTop(border, item.Y * _layout.Height);
+            DesignCanvas.Children.Add(border);
+        }
+    }
+
+    private void Element_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not Border sourceBorder || sourceBorder.Tag is not WidgetElement item) return;
+
+        _selected = item;
+        if (!ReferenceEquals(ElementsList.SelectedItem, item))
+            ElementsList.SelectedItem = item;
+        else
+        {
+            UpdateInspector();
+            RefreshCanvas();
+        }
+
+        // Capture the stable Canvas rather than a Border that can be recreated
+        // whenever selection changes and the preview is redrawn.
+        var pointer = e.GetPosition(DesignCanvas);
+        _dragOffset = new Point(
+            pointer.X - item.X * _layout.Width,
+            pointer.Y - item.Y * _layout.Height);
+        _dragging = true;
+        DesignCanvas.CaptureMouse();
+        e.Handled = true;
+    }
+
+    private void DesignCanvas_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_dragging || e.LeftButton != MouseButtonState.Pressed || _selected == null) return;
+
+        var point = e.GetPosition(DesignCanvas);
+        _selected.X = Math.Clamp((point.X - _dragOffset.X) / Math.Max(1, _layout.Width), 0, 0.98);
+        _selected.Y = Math.Clamp((point.Y - _dragOffset.Y) / Math.Max(1, _layout.Height), 0, 0.98);
+
+        var activeBorder = DesignCanvas.Children.OfType<Border>()
+            .FirstOrDefault(candidate => ReferenceEquals(candidate.Tag, _selected));
+        if (activeBorder != null)
+        {
+            Canvas.SetLeft(activeBorder, _selected.X * _layout.Width);
+            Canvas.SetTop(activeBorder, _selected.Y * _layout.Height);
+        }
+        UpdatePositionFields();
+    }
+
+    private void DesignCanvas_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (!_dragging) return;
+        _dragging = false;
+        DesignCanvas.ReleaseMouseCapture();
+        UpdateInspector();
+        StatusText.Text = "Положение элемента изменено";
+        e.Handled = true;
+    }
+
+    private void UpdatePositionFields()
+    {
+        _updatingInspector = true;
+        XBox.Text = _selected?.X.ToString("0.###", CultureInfo.InvariantCulture) ?? "";
+        YBox.Text = _selected?.Y.ToString("0.###", CultureInfo.InvariantCulture) ?? "";
+        _updatingInspector = false;
+    }
+
+    private static TextAlignment ParseAlignment(string value) =>
+        value.Equals("Center", StringComparison.OrdinalIgnoreCase) ? TextAlignment.Center :
+        value.Equals("Right", StringComparison.OrdinalIgnoreCase) ? TextAlignment.Right : TextAlignment.Left;
+
+    private static Brush CreateBrush(string? value, Color fallback)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(value)) return new SolidColorBrush(fallback);
+            return new BrushConverter().ConvertFromString(value) as Brush ?? new SolidColorBrush(fallback);
+        }
+        catch { return new SolidColorBrush(fallback); }
+    }
+}
