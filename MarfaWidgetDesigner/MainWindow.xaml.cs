@@ -246,9 +246,40 @@ public partial class MainWindow : Window
 
     private void ApplyBackground_Click(object sender, RoutedEventArgs e)
     {
-        _layout.BackgroundColor = BackgroundBox.Text.Trim();
+        try
+        {
+            ValidateColor(BackgroundBox.Text);
+            _layout.BackgroundColor = BackgroundBox.Text.Trim();
+            RefreshCanvas();
+            StatusText.Text = "Цвет фона применён";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Цвет фона", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void BackgroundTransparent_Click(object sender, RoutedEventArgs e) =>
+        SetBackgroundColor("#00000000");
+
+    private void BackgroundDark_Click(object sender, RoutedEventArgs e) =>
+        SetBackgroundColor("#FF252B34");
+
+    private void BackgroundBlue_Click(object sender, RoutedEventArgs e) =>
+        SetBackgroundColor("#FF174A78");
+
+    private void BackgroundGreen_Click(object sender, RoutedEventArgs e) =>
+        SetBackgroundColor("#FF236B3A");
+
+    private void BackgroundRed_Click(object sender, RoutedEventArgs e) =>
+        SetBackgroundColor("#FF7A3038");
+
+    private void SetBackgroundColor(string color)
+    {
+        BackgroundBox.Text = color;
+        _layout.BackgroundColor = color;
         RefreshCanvas();
-        StatusText.Text = "Фон применён";
+        StatusText.Text = color == "#00000000" ? "Прозрачный фон применён" : "Цвет фона применён";
     }
 
     private void ApplyColorRules_Click(object sender, RoutedEventArgs e)
