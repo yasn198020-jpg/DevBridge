@@ -8,3 +8,6 @@ state/*
 config/projects.json
 .env
 *.user
+# .NET build artifacts
+**/bin/
+**/obj/
