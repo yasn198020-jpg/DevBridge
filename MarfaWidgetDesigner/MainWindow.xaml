@@ -136,6 +136,10 @@
                             <TextBox x:Name="YBox" Width="90" TextChanged="ElementProperty_Changed"/>
                         </StackPanel>
                         <Button Content="Применить свойства" Click="ApplyProperties_Click" Background="#285FAE" Margin="0,8,0,0"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="На передний план" Click="BringForward_Click"/>
+                            <Button Content="На задний план" Click="SendBackward_Click"/>
+                        </StackPanel>
                         <Separator Margin="0,16"/>
                         <TextBlock Text="ОФОРМЛЕНИЕ · ФОН ВИДЖЕТА" FontWeight="Bold" Foreground="#91B9F5"/>
                         <TextBlock Text="HEX (#AARRGGBB или #RRGGBB)"/>
