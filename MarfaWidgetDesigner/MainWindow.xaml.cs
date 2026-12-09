@@ -138,6 +138,15 @@ public partial class MainWindow : Window
     private void AddUpdated_Click(object sender, RoutedEventArgs e) =>
         AddElement("updated", "Обновлено: 12:45", 10, "#FFBDBDBD", "Normal", 0.08, 0.88);
 
+    private void AddLabel_Click(object sender, RoutedEventArgs e) =>
+        AddElement("label", "Новая надпись", 14, "#FFFFFFFF", "Normal", 0.08, 0.62);
+
+    private void AddRectangle_Click(object sender, RoutedEventArgs e) =>
+        AddElement("rectangle", "", 14, "#663B82F6", "Normal", 0.08, 0.18);
+
+    private void AddFrame_Click(object sender, RoutedEventArgs e) =>
+        AddElement("frame", "", 14, "#FF72A7FF", "Normal", 0.05, 0.12);
+
     private void AddElement(string type, string text, double size, string color, string weight, double x, double y)
     {
         var element = new WidgetElement
@@ -176,7 +185,11 @@ public partial class MainWindow : Window
             Color = _selected.Color,
             FontWeight = _selected.FontWeight,
             Opacity = _selected.Opacity,
-            Alignment = _selected.Alignment
+            Alignment = _selected.Alignment,
+            Width = _selected.Width,
+            Height = _selected.Height,
+            StrokeWidth = _selected.StrokeWidth,
+            Filled = _selected.Filled
         };
         _layout.Elements.Add(copy);
         ElementsList.SelectedItem = copy;
@@ -235,6 +248,12 @@ public partial class MainWindow : Window
         _selected.Color = ColorBox.Text;
         _selected.FontWeight = WeightBox.Text;
         _selected.Alignment = AlignmentBox.Text;
+        if (double.TryParse(ElementWidthBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var elementWidth))
+            _selected.Width = Math.Clamp(elementWidth, 0.02, 1);
+        if (double.TryParse(ElementHeightBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var elementHeight))
+            _selected.Height = Math.Clamp(elementHeight, 0.02, 1);
+        if (double.TryParse(StrokeWidthBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var strokeWidth))
+            _selected.StrokeWidth = Math.Clamp(strokeWidth, 0.5, 24);
         RefreshCanvas();
     }
 
@@ -250,6 +269,7 @@ public partial class MainWindow : Window
         {
             ValidateColor(BackgroundBox.Text);
             _layout.BackgroundColor = BackgroundBox.Text.Trim();
+            SyncBackgroundOpacityFromColor();
             RefreshCanvas();
             StatusText.Text = "Цвет фона применён";
         }
@@ -274,10 +294,39 @@ public partial class MainWindow : Window
     private void BackgroundRed_Click(object sender, RoutedEventArgs e) =>
         SetBackgroundColor("#FF7A3038");
 
+    private void BackgroundOpacity_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (!IsLoaded || _updatingInspector || string.IsNullOrWhiteSpace(BackgroundBox.Text)) return;
+        try
+        {
+            var color = (Color)ColorConverter.ConvertFromString(BackgroundBox.Text.Trim())!;
+            var alpha = (byte)Math.Round(Math.Clamp(e.NewValue, 0, 1) * 255);
+            color.A = alpha;
+            var value = color.ToString();
+            BackgroundBox.Text = value;
+            _layout.BackgroundColor = value;
+            RefreshCanvas();
+        }
+        catch { /* Invalid text is reported when the user applies the background. */ }
+    }
+
+    private void SyncBackgroundOpacityFromColor()
+    {
+        try
+        {
+            var color = (Color)ColorConverter.ConvertFromString(_layout.BackgroundColor)!;
+            _updatingInspector = true;
+            BackgroundOpacitySlider.Value = color.A / 255.0;
+            _updatingInspector = false;
+        }
+        catch { _updatingInspector = false; }
+    }
+
     private void SetBackgroundColor(string color)
     {
         BackgroundBox.Text = color;
         _layout.BackgroundColor = color;
+        SyncBackgroundOpacityFromColor();
         RefreshCanvas();
         StatusText.Text = color == "#00000000" ? "Прозрачный фон применён" : "Цвет фона применён";
     }
@@ -350,6 +399,9 @@ public partial class MainWindow : Window
         AlignmentBox.Text = item?.Alignment ?? "";
         XBox.Text = item?.X.ToString("0.###", CultureInfo.InvariantCulture) ?? "";
         YBox.Text = item?.Y.ToString("0.###", CultureInfo.InvariantCulture) ?? "";
+        ElementWidthBox.Text = item?.Width.ToString("0.###", CultureInfo.InvariantCulture) ?? "";
+        ElementHeightBox.Text = item?.Height.ToString("0.###", CultureInfo.InvariantCulture) ?? "";
+        StrokeWidthBox.Text = item?.StrokeWidth.ToString("0.###", CultureInfo.InvariantCulture) ?? "";
         _updatingInspector = false;
     }
 
@@ -369,6 +421,8 @@ public partial class MainWindow : Window
 
         foreach (var item in _layout.Elements)
         {
+            var isShape = item.Type.Equals("rectangle", StringComparison.OrdinalIgnoreCase)
+                || item.Type.Equals("frame", StringComparison.OrdinalIgnoreCase);
             var text = new TextBlock
             {
                 Text = item.Text,
@@ -381,19 +435,47 @@ public partial class MainWindow : Window
                 Padding = new Thickness(4, 2, 4, 2),
                 MaxWidth = Math.Max(40, _layout.Width * 0.9)
             };
-            var border = new Border
+            Border visual;
+            if (isShape)
             {
-                Child = text,
-                BorderBrush = item == _selected ? Brushes.DeepSkyBlue : Brushes.Transparent,
-                BorderThickness = new Thickness(item == _selected ? 1.5 : 0),
-                Background = item == _selected ? new SolidColorBrush(Color.FromArgb(35, 70, 150, 255)) : Brushes.Transparent,
-                Cursor = Cursors.SizeAll,
-                Tag = item
-            };
-            border.MouseLeftButtonDown += Element_MouseLeftButtonDown;
-            Canvas.SetLeft(border, item.X * _layout.Width);
-            Canvas.SetTop(border, item.Y * _layout.Height);
-            DesignCanvas.Children.Add(border);
+                var shape = new Border
+                {
+                    Background = item.Type.Equals("rectangle", StringComparison.OrdinalIgnoreCase)
+                        ? CreateBrush(item.Color, Colors.Transparent) : Brushes.Transparent,
+                    BorderBrush = CreateBrush(item.Color, Colors.White),
+                    BorderThickness = new Thickness(item.Type.Equals("frame", StringComparison.OrdinalIgnoreCase)
+                        ? Math.Clamp(item.StrokeWidth, 0.5, 24) : 0),
+                    Opacity = Math.Clamp(item.Opacity, 0, 1),
+                    CornerRadius = new CornerRadius(0)
+                };
+                visual = new Border
+                {
+                    Width = Math.Max(8, item.Width * _layout.Width),
+                    Height = Math.Max(8, item.Height * _layout.Height),
+                    Child = shape,
+                    BorderBrush = item == _selected ? Brushes.DeepSkyBlue : Brushes.Transparent,
+                    BorderThickness = new Thickness(item == _selected ? 1.5 : 0),
+                    Background = Brushes.Transparent,
+                    Cursor = Cursors.SizeAll,
+                    Tag = item
+                };
+            }
+            else
+            {
+                visual = new Border
+                {
+                    Child = text,
+                    BorderBrush = item == _selected ? Brushes.DeepSkyBlue : Brushes.Transparent,
+                    BorderThickness = new Thickness(item == _selected ? 1.5 : 0),
+                    Background = item == _selected ? new SolidColorBrush(Color.FromArgb(35, 70, 150, 255)) : Brushes.Transparent,
+                    Cursor = Cursors.SizeAll,
+                    Tag = item
+                };
+            }
+            visual.MouseLeftButtonDown += Element_MouseLeftButtonDown;
+            Canvas.SetLeft(visual, item.X * _layout.Width);
+            Canvas.SetTop(visual, item.Y * _layout.Height);
+            DesignCanvas.Children.Add(visual);
         }
     }
 
