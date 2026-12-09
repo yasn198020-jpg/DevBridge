@@ -455,7 +455,8 @@ public partial class MainWindow : Window
                 Opacity = Math.Clamp(item.Opacity, 0, 1),
                 TextAlignment = ParseAlignment(item.Alignment),
                 Padding = new Thickness(4, 2, 4, 2),
-                MaxWidth = Math.Max(40, _layout.Width * 0.9)
+                Width = Math.Max(40, _layout.Width - item.X * _layout.Width - 3),
+                MaxWidth = Math.Max(40, _layout.Width - item.X * _layout.Width - 3)
             };
             Border visual;
             if (isShape)
