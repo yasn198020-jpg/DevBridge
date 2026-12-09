@@ -4,7 +4,7 @@ namespace MarfaWidgetDesigner.Models;
 
 public sealed class WidgetLayout
 {
-    public int FormatVersion { get; set; } = 1;
+    public int FormatVersion { get; set; } = 2;
     public string Name { get; set; } = "Новый виджет";
     public double Width { get; set; } = 300;
     public double Height { get; set; } = 180;
@@ -34,4 +34,10 @@ public sealed class WidgetElement
     public double Height { get; set; } = 0.22;
     public double StrokeWidth { get; set; } = 2;
     public bool Filled { get; set; } = true;
+    public double MinValue { get; set; } = 0;
+    public double MaxValue { get; set; } = 100;
+    public double SweepAngle { get; set; } = 220;
+    public long HistoryPeriodMs { get; set; } = 3600000;
+    public string Direction { get; set; } = "horizontal";
+    public bool ShowValue { get; set; } = true;
 }

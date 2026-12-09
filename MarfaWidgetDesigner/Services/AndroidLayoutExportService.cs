@@ -10,25 +10,23 @@ namespace MarfaWidgetDesigner.Services;
 public static class AndroidLayoutExportService
 {
     private static readonly HashSet<string> SupportedTypes =
-        new(StringComparer.OrdinalIgnoreCase) { "name", "value", "unit", "status", "updated", "label", "rectangle", "frame" };
+        new(StringComparer.OrdinalIgnoreCase) { "name", "value", "unit", "status", "updated", "label", "rectangle", "frame", "arcGauge", "linearBar", "sparkline" };
 
     public static async Task ExportAsync(string path, WidgetLayout layout)
     {
         if (layout.Elements.Count is < 1 or > 50)
             throw new InvalidDataException("Для Android нужно от 1 до 50 элементов макета.");
 
-        var dynamicTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var elementIds = new HashSet<string>(StringComparer.Ordinal);
         foreach (var element in layout.Elements)
         {
-            if (string.Equals(element.Type, "name", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(element.Type, "value", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(element.Type, "unit", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(element.Type, "status", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(element.Type, "updated", StringComparison.OrdinalIgnoreCase))
-            {
-                if (!dynamicTypes.Add(element.Type))
-                    throw new InvalidDataException($"Динамический элемент «{element.Type}» можно добавить только один раз.");
-            }
+            if (string.IsNullOrWhiteSpace(element.Id) || !elementIds.Add(element.Id))
+                throw new InvalidDataException("Каждый элемент должен иметь уникальный ID.");
+            if ((element.Type.Equals("arcGauge", StringComparison.OrdinalIgnoreCase) ||
+                 element.Type.Equals("linearBar", StringComparison.OrdinalIgnoreCase)) &&
+                (!double.IsFinite(element.MinValue) || !double.IsFinite(element.MaxValue) ||
+                 element.MaxValue <= element.MinValue))
+                throw new InvalidDataException($"Для элемента «{element.Type}» максимум должен быть больше минимума.");
         }
 
         var elements = new JsonArray();
@@ -39,31 +37,41 @@ public static class AndroidLayoutExportService
                 throw new InvalidDataException($"Android не поддерживает тип элемента «{element.Type}».");
 
             var color = ParseArgb(element.Color);
+            var type = element.Type.ToLowerInvariant() switch
+            {
+                "arcgauge" => "arcGauge",
+                "linearbar" => "linearBar",
+                _ => element.Type.ToLowerInvariant()
+            };
             var exported = new JsonObject
             {
-                ["type"] = element.Type.ToLowerInvariant(),
+                ["id"] = element.Id,
+                ["type"] = type,
                 ["size"] = Math.Clamp((int)Math.Round(element.FontSize), 8, 96),
                 ["color"] = color,
                 ["x"] = Math.Clamp(element.X, 0, 0.98),
                 ["y"] = Math.Clamp(element.Y, 0, 0.98),
+                ["width"] = Math.Clamp(element.Width, 0.02, 1),
+                ["height"] = Math.Clamp(element.Height, 0.02, 1),
+                ["strokeWidth"] = Math.Clamp(element.StrokeWidth, 0.5, 24),
                 ["opacity"] = Math.Clamp(element.Opacity, 0, 1),
                 ["text"] = element.Text,
                 ["weight"] = element.FontWeight,
-                ["alignment"] = element.Alignment
+                ["alignment"] = element.Alignment,
+                ["minValue"] = element.MinValue,
+                ["maxValue"] = element.MaxValue,
+                ["sweepAngle"] = Math.Clamp(element.SweepAngle, 90, 360),
+                ["historyPeriodMs"] = Math.Clamp(element.HistoryPeriodMs, 60000L, 2592000000L),
+                ["direction"] = element.Direction.Equals("vertical", StringComparison.OrdinalIgnoreCase)
+                    ? "vertical" : "horizontal",
+                ["showValue"] = element.ShowValue
             };
-            if (element.Type.Equals("rectangle", StringComparison.OrdinalIgnoreCase)
-                || element.Type.Equals("frame", StringComparison.OrdinalIgnoreCase))
-            {
-                exported["width"] = Math.Clamp(element.Width, 0.02, 1);
-                exported["height"] = Math.Clamp(element.Height, 0.02, 1);
-                exported["strokeWidth"] = Math.Clamp(element.StrokeWidth, 0.5, 24);
-            }
             elements.Add(exported);
         }
 
         var output = new JsonObject
         {
-            ["FormatVersion"] = 1,
+            ["FormatVersion"] = 2,
             ["Name"] = layout.Name,
             ["Width"] = layout.Width,
             ["Height"] = layout.Height,
