@@ -196,7 +196,7 @@ public partial class MainWindow : Window
         if (_selected == null) return;
         _selected.Width = 0.82;
         _selected.Height = 0.25;
-        _selected.HistoryPeriodMs = 3_600_000;
+        _selected.HistoryPeriodMs = 86_400_000;
         UpdateInspector();
         RefreshCanvas();
     }
@@ -244,6 +244,7 @@ public partial class MainWindow : Window
             Height = _selected.Height,
             StrokeWidth = _selected.StrokeWidth,
             Filled = _selected.Filled,
+            IsVisible = _selected.IsVisible,
             MinValue = _selected.MinValue,
             MaxValue = _selected.MaxValue,
             SweepAngle = _selected.SweepAngle,
@@ -412,6 +413,10 @@ public partial class MainWindow : Window
             ? "vertical" : "horizontal";
         if (bool.TryParse(ShowValueBox.Text, out var showValue))
             _selected.ShowValue = showValue;
+        if (bool.TryParse(IsVisibleBox.Text, out var isVisible))
+            _selected.IsVisible = isVisible;
+        if (bool.TryParse(FilledBox.Text, out var filled))
+            _selected.Filled = filled;
         RefreshCanvas();
     }
 
@@ -592,6 +597,8 @@ public partial class MainWindow : Window
         HistoryPeriodBox.Text = item?.HistoryPeriodMs.ToString(CultureInfo.InvariantCulture) ?? "3600000";
         DirectionBox.Text = item?.Direction ?? "horizontal";
         ShowValueBox.Text = item?.ShowValue.ToString().ToLowerInvariant() ?? "true";
+        IsVisibleBox.Text = item?.IsVisible.ToString().ToLowerInvariant() ?? "true";
+        FilledBox.Text = item?.Filled.ToString().ToLowerInvariant() ?? "true";
         if (item != null)
         {
             SetSliderFromText(FontSizeSlider, FontSizeBox.Text);
@@ -630,6 +637,7 @@ public partial class MainWindow : Window
 
         foreach (var item in _layout.Elements)
         {
+            if (!item.IsVisible) continue;
             var isShape = item.Type.Equals("rectangle", StringComparison.OrdinalIgnoreCase)
                 || item.Type.Equals("frame", StringComparison.OrdinalIgnoreCase);
             var isVisual = item.Type.Equals("arcGauge", StringComparison.OrdinalIgnoreCase)
@@ -641,7 +649,8 @@ public partial class MainWindow : Window
             {
                 child = new Border
                 {
-                    Background = item.Type.Equals("rectangle", StringComparison.OrdinalIgnoreCase)
+                    Background = item.Type.Equals("rectangle", StringComparison.OrdinalIgnoreCase) ||
+                        (item.Type.Equals("frame", StringComparison.OrdinalIgnoreCase) && item.Filled)
                         ? CreateBrush(item.Color, Colors.Transparent) : Brushes.Transparent,
                     BorderBrush = CreateBrush(item.Color, Colors.White),
                     BorderThickness = new Thickness(item.Type.Equals("frame", StringComparison.OrdinalIgnoreCase)
