@@ -34,7 +34,7 @@ try {
     if ($LASTEXITCODE -ne 0 -or -not $gitRoot) { Stop-WithError 'Folder is not a Git repository.' }
     $currentBranch = (& git branch --show-current 2>&1 | Out-String).Trim()
     if ($LASTEXITCODE -ne 0) { Stop-WithError 'Could not determine current Git branch.' }
-    Write-Log "Текущая ветка: $currentBranch"
+    Write-Log "Current branch: $currentBranch"
     if ($currentBranch -ne $Branch) {
         Stop-WithError "Wrong branch '$currentBranch'. Expected '$Branch'. Automatic switching is disabled."
     }
@@ -72,25 +72,20 @@ try {
         Write-Log 'No new commits. Source is up to date.' 'Green'
     }
 
-    $needBuild = $updated -or -not (Test-Path $Exe)
-    if ($needBuild) {
-        Write-Log 'Step 3/4. Building Marfa Widget Designer (Release).' 'Cyan'
-        Write-Log 'Starting dotnet build. Build output follows.'
-        & dotnet build $Project --configuration Release
-        if ($LASTEXITCODE -ne 0) { Stop-WithError "Build failed with exit code $LASTEXITCODE. Application will not start." }
-        if (-not (Test-Path $Exe)) { Stop-WithError "Build reported success, but EXE was not found: $Exe" }
-        Write-Log 'Build completed successfully.' 'Green'
-    } else {
-        Write-Log 'No rebuild needed: Git is unchanged and the EXE already exists.' 'Green'
-    }
+    Write-Log 'Step 3/4. Building Marfa Widget Designer (Release).' 'Cyan'
+    Write-Log 'Running an incremental build on every launch to ensure the EXE matches the current source.'
+    & dotnet build $Project --configuration Release
+    if ($LASTEXITCODE -ne 0) { Stop-WithError "Build failed with exit code $LASTEXITCODE. Application will not start." }
+    if (-not (Test-Path $Exe)) { Stop-WithError "Build reported success, but EXE was not found: $Exe" }
+    Write-Log 'Build completed successfully.' 'Green'
 
     Write-Log 'Step 4/4. Starting application.' 'Cyan'
-    Write-Log "Файл: $Exe"
+    Write-Log "Executable: $Exe"
     Start-Process -FilePath $Exe -WorkingDirectory (Split-Path $Exe)
     Write-Log 'Marfa Widget Designer started.' 'Green'
 } finally {
     Pop-Location
 }
 Write-Host ''
-Write-Host "Журнал запуска: $LogFile" -ForegroundColor DarkGray
+Write-Host "Launch log: $LogFile" -ForegroundColor DarkGray
 Write-Host 'You can close this window after the application starts.' -ForegroundColor DarkGray
