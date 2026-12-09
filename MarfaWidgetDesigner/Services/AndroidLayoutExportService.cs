@@ -55,6 +55,8 @@ public static class AndroidLayoutExportService
                 ["height"] = Math.Clamp(element.Height, 0.02, 1),
                 ["strokeWidth"] = Math.Clamp(element.StrokeWidth, 0.5, 24),
                 ["opacity"] = Math.Clamp(element.Opacity, 0, 1),
+                ["filled"] = element.Filled,
+                ["visible"] = element.IsVisible,
                 ["text"] = element.Text,
                 ["weight"] = element.FontWeight,
                 ["alignment"] = element.Alignment,
