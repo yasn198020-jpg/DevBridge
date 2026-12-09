@@ -81,8 +81,32 @@ try {
 
     Write-Log 'Step 4/4. Starting application.' 'Cyan'
     Write-Log "Executable: $Exe"
-    Start-Process -FilePath $Exe -WorkingDirectory (Split-Path $Exe)
-    Write-Log 'Marfa Widget Designer started.' 'Green'
+    try {
+        $appProcess = Start-Process -FilePath $Exe -WorkingDirectory (Split-Path $Exe) -PassThru -ErrorAction Stop
+    } catch {
+        Stop-WithError "Windows could not start the application: $($_.Exception.Message)"
+    }
+
+    Write-Log "Application process created. PID: $($appProcess.Id)"
+    $windowFound = $false
+    for ($attempt = 1; $attempt -le 20; $attempt++) {
+        Start-Sleep -Milliseconds 500
+        $appProcess.Refresh()
+        if ($appProcess.HasExited) {
+            $exitCode = $appProcess.ExitCode
+            Stop-WithError "Application exited before its window appeared. Exit code: $exitCode. Check Windows Event Viewer for the .NET Runtime or Application Error entry."
+        }
+        if ($appProcess.MainWindowHandle -ne 0) {
+            $windowFound = $true
+            break
+        }
+    }
+
+    if (-not $windowFound) {
+        Stop-WithError "Application process $($appProcess.Id) is still running, but Windows reports no main window after 10 seconds. The application may be blocked during startup or its window may not have been created."
+    }
+
+    Write-Log "Marfa Widget Designer window detected. PID: $($appProcess.Id)" 'Green'
 } finally {
     Pop-Location
 }
