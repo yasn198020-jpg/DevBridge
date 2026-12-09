@@ -29,4 +29,9 @@ public sealed class WidgetElement
     public string FontWeight { get; set; } = "Bold";
     public double Opacity { get; set; } = 1.0;
     public string Alignment { get; set; } = "Left";
+    // Geometry is normalized to the widget canvas and is used by decorative shapes.
+    public double Width { get; set; } = 0.35;
+    public double Height { get; set; } = 0.22;
+    public double StrokeWidth { get; set; } = 2;
+    public bool Filled { get; set; } = true;
 }
