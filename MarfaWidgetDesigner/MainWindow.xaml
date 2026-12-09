@@ -35,6 +35,7 @@
                             <Button Content="Дуга" Click="AddArcGauge_Click"/>
                             <Button Content="Линейная шкала" Click="AddLinearBar_Click"/>
                             <Button Content="Миниграфик" Click="AddSparkline_Click"/>
+                            <Button Content="Изображение" Click="AddImage_Click"/>
                         </StackPanel>
                     </Expander>
                     <Expander Header="ЭЛЕМЕНТ" IsExpanded="False" ExpandDirection="Down" Background="#303844" Foreground="#91B9F5" Padding="6,3">
@@ -116,6 +117,13 @@
                         <TextBlock Text="СВОЙСТВА ВЫБРАННОГО ЭЛЕМЕНТА" FontWeight="Bold" Foreground="#91B9F5" Margin="0,0,0,12"/>
                         <TextBlock Text="Тип / имя"/>
                         <TextBox x:Name="TypeBox" IsReadOnly="True"/>
+                        <Button x:Name="ChooseImageButton" Content="Выбрать / заменить изображение…" Click="ChooseImage_Click" IsEnabled="False" Margin="0,4"/>
+                        <TextBlock Text="Отображение изображения"/>
+                        <ComboBox x:Name="ImageFitComboBox" SelectedValuePath="Tag" SelectionChanged="ImageFit_Changed" IsEnabled="False">
+                            <ComboBoxItem Content="Вписать целиком" Tag="contain"/>
+                            <ComboBoxItem Content="Заполнить область" Tag="cover"/>
+                            <ComboBoxItem Content="Растянуть" Tag="stretch"/>
+                        </ComboBox>
                         <TextBlock Text="Текст"/>
                         <TextBox x:Name="ElementTextBox" TextChanged="ElementProperty_Changed"/>
                         <TextBlock Text="Размер шрифта (6–96)"/>
