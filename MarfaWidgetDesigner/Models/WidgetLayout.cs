@@ -41,4 +41,6 @@ public sealed class WidgetElement
     public long HistoryPeriodMs { get; set; } = 86400000;
     public string Direction { get; set; } = "horizontal";
     public bool ShowValue { get; set; } = true;
+    public string ImageData { get; set; } = "";
+    public string ImageFit { get; set; } = "contain";
 }
