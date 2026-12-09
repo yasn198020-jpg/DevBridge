@@ -413,10 +413,14 @@ public partial class MainWindow : Window
             ? "vertical" : "horizontal";
         if (bool.TryParse(ShowValueBox.Text, out var showValue))
             _selected.ShowValue = showValue;
-        if (bool.TryParse(IsVisibleBox.Text, out var isVisible))
-            _selected.IsVisible = isVisible;
-        if (bool.TryParse(FilledBox.Text, out var filled))
-            _selected.Filled = filled;
+        RefreshCanvas();
+    }
+
+    private void ElementToggle_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_updatingInspector || _selected == null) return;
+        _selected.IsVisible = IsVisibleCheckBox.IsChecked == true;
+        _selected.Filled = FilledCheckBox.IsChecked == true;
         RefreshCanvas();
     }
 
@@ -597,8 +601,10 @@ public partial class MainWindow : Window
         HistoryPeriodBox.Text = item?.HistoryPeriodMs.ToString(CultureInfo.InvariantCulture) ?? "3600000";
         DirectionBox.Text = item?.Direction ?? "horizontal";
         ShowValueBox.Text = item?.ShowValue.ToString().ToLowerInvariant() ?? "true";
-        IsVisibleBox.Text = item?.IsVisible.ToString().ToLowerInvariant() ?? "true";
-        FilledBox.Text = item?.Filled.ToString().ToLowerInvariant() ?? "true";
+        IsVisibleCheckBox.IsChecked = item?.IsVisible ?? false;
+        FilledCheckBox.IsChecked = item?.Filled ?? false;
+        IsVisibleCheckBox.IsEnabled = item != null;
+        FilledCheckBox.IsEnabled = item?.Type.Equals("frame", StringComparison.OrdinalIgnoreCase) == true;
         if (item != null)
         {
             SetSliderFromText(FontSizeSlider, FontSizeBox.Text);
