@@ -256,12 +256,20 @@ public partial class MainWindow : Window
         var source = File.ReadAllBytes(path);
         if (source.Length > 12 * 1024 * 1024)
             throw new InvalidDataException("Исходный файл изображения слишком большой (максимум 12 МБ).");
+        var decoderStream = new MemoryStream(source);
+        var decoder = BitmapDecoder.Create(decoderStream, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None);
+        var frame = decoder.Frames[0];
+        var scale = Math.Min(1.0, 1024.0 / Math.Max(frame.PixelWidth, frame.PixelHeight));
+        var decodeWidth = Math.Max(1, (int)Math.Round(frame.PixelWidth * scale));
+        var decodeHeight = Math.Max(1, (int)Math.Round(frame.PixelHeight * scale));
+        decoderStream.Dispose();
         var bitmap = new BitmapImage();
         using (var input = new MemoryStream(source))
         {
             bitmap.BeginInit();
             bitmap.CacheOption = BitmapCacheOption.OnLoad;
-            bitmap.DecodePixelWidth = 1024;
+            bitmap.DecodePixelWidth = decodeWidth;
+            bitmap.DecodePixelHeight = decodeHeight;
             bitmap.StreamSource = input;
             bitmap.EndInit();
             bitmap.Freeze();
