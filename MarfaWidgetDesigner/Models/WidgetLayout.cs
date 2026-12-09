@@ -37,7 +37,7 @@ public sealed class WidgetElement
     public double MinValue { get; set; } = 0;
     public double MaxValue { get; set; } = 100;
     public double SweepAngle { get; set; } = 220;
-    public long HistoryPeriodMs { get; set; } = 3600000;
+    public long HistoryPeriodMs { get; set; } = 86400000;
     public string Direction { get; set; } = "horizontal";
     public bool ShowValue { get; set; } = true;
 }
