@@ -42,7 +42,7 @@ public static class AndroidLayoutExportService
             var exported = new JsonObject
             {
                 ["type"] = element.Type.ToLowerInvariant(),
-                ["size"] = Math.Clamp((int)Math.Round(element.FontSize), 8, 36),
+                ["size"] = Math.Clamp((int)Math.Round(element.FontSize), 8, 96),
                 ["color"] = color,
                 ["x"] = Math.Clamp(element.X, 0, 0.98),
                 ["y"] = Math.Clamp(element.Y, 0, 0.98),
