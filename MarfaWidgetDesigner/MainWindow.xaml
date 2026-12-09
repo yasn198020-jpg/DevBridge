@@ -151,6 +151,10 @@
                         <TextBox x:Name="DirectionBox" Text="horizontal" TextChanged="ElementProperty_Changed"/>
                         <TextBlock Text="Показывать текущее значение (true / false)"/>
                         <TextBox x:Name="ShowValueBox" Text="true" TextChanged="ElementProperty_Changed"/>
+                        <TextBlock Text="Видимость элемента (true / false)"/>
+                        <TextBox x:Name="IsVisibleBox" Text="true" TextChanged="ElementProperty_Changed"/>
+                        <TextBlock Text="Закрашивать внутреннюю область рамки (true / false)"/>
+                        <TextBox x:Name="FilledBox" Text="true" TextChanged="ElementProperty_Changed"/>
                         <TextBlock Text="Положение X / Y" Margin="0,8,0,0"/>
                         <TextBlock Text="Положение X (0–1)"/>
                         <Slider x:Name="XSlider" Minimum="0" Maximum="1" Value="0.08" ValueChanged="NumericSlider_Changed"/>
