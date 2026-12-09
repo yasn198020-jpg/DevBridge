@@ -750,7 +750,7 @@ public partial class MainWindow : Window
                     ? new Border { Background = new SolidColorBrush(Color.FromRgb(55, 62, 74)), Child = new TextBlock { Text = "Изображение", Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } }
                     : new Image { Source = source, Stretch = ParseImageStretch(item.ImageFit), Opacity = Math.Clamp(item.Opacity, 0, 1) };
             }
-            if (isShape)
+            else if (isShape)
             {
                 child = new Border
                 {
@@ -786,8 +786,8 @@ public partial class MainWindow : Window
 
             var visual = new Border
             {
-                Width = isShape || isVisual ? Math.Max(8, item.Width * _layout.Width) : double.NaN,
-                Height = isShape || isVisual ? Math.Max(8, item.Height * _layout.Height) : double.NaN,
+                Width = isShape || isVisual || isImage ? Math.Max(8, item.Width * _layout.Width) : double.NaN,
+                Height = isShape || isVisual || isImage ? Math.Max(8, item.Height * _layout.Height) : double.NaN,
                 Child = child,
                 BorderBrush = item == _selected ? Brushes.DeepSkyBlue : Brushes.Transparent,
                 BorderThickness = new Thickness(item == _selected ? 1.5 : 0),
