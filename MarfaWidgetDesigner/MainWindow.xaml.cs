@@ -25,6 +25,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        ApplyCanvasSizeFromFields();
         DesignCanvas.MouseMove += DesignCanvas_MouseMove;
         DesignCanvas.MouseLeftButtonUp += DesignCanvas_MouseLeftButtonUp;
         ElementsList.ItemsSource = _layout.Elements;
@@ -236,6 +237,10 @@ public partial class MainWindow : Window
 
     private void CanvasSize_Changed(object sender, TextChangedEventArgs e)
     {
+        // XAML assigns the initial Text values before all named controls exist.
+        // Ignore those initialization events; the constructor applies the
+        // completed initial values immediately after InitializeComponent().
+        if (!IsLoaded) return;
         ApplyCanvasSizeFromFields();
     }
 
