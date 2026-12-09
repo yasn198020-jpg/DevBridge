@@ -15,82 +15,82 @@ function Write-Log {
 }
 function Stop-WithError {
     param([string]$Message)
-    Write-Log "ОШИБКА: $Message" 'Red'
-    Write-Log 'Окно оставлено открытым. Исправь проблему и запусти ярлык ещё раз.' 'Yellow'
+    Write-Log "ERROR: $Message" 'Red'
+    Write-Log 'This window will remain open. Fix the issue and run the shortcut again.' 'Yellow'
     throw $Message
 }
 
 Clear-Host
 Write-Host '============================================' -ForegroundColor Cyan
-Write-Host '       MARFA WIDGET DESIGNER — ЗАПУСК' -ForegroundColor Cyan
+Write-Host '       MARFA WIDGET DESIGNER - LAUNCH' -ForegroundColor Cyan
 Write-Host '============================================' -ForegroundColor Cyan
-Write-Log 'Этап 1/4. Проверка локального проекта.' 'Cyan'
-if (-not (Test-Path $RepoRoot)) { Stop-WithError "Не найдена папка репозитория: $RepoRoot" }
-if (-not (Test-Path $Project)) { Stop-WithError "Не найден проект: $Project" }
+Write-Log 'Step 1/4. Checking local project.' 'Cyan'
+if (-not (Test-Path $RepoRoot)) { Stop-WithError "Repository folder not found: $RepoRoot" }
+if (-not (Test-Path $Project)) { Stop-WithError "Project file not found: $Project" }
 
 Push-Location $RepoRoot
 try {
     $gitRoot = (& git rev-parse --show-toplevel 2>&1 | Out-String).Trim()
-    if ($LASTEXITCODE -ne 0 -or -not $gitRoot) { Stop-WithError 'Папка не является Git-репозиторием.' }
+    if ($LASTEXITCODE -ne 0 -or -not $gitRoot) { Stop-WithError 'Folder is not a Git repository.' }
     $currentBranch = (& git branch --show-current 2>&1 | Out-String).Trim()
-    if ($LASTEXITCODE -ne 0) { Stop-WithError 'Не удалось определить текущую ветку Git.' }
+    if ($LASTEXITCODE -ne 0) { Stop-WithError 'Could not determine current Git branch.' }
     Write-Log "Текущая ветка: $currentBranch"
     if ($currentBranch -ne $Branch) {
-        Stop-WithError "Открыта ветка '$currentBranch', а требуется '$Branch'. Автоматическое переключение отключено."
+        Stop-WithError "Wrong branch '$currentBranch'. Expected '$Branch'. Automatic switching is disabled."
     }
 
     $status = @(& git status --porcelain 2>&1)
-    if ($LASTEXITCODE -ne 0) { Stop-WithError 'Не удалось проверить состояние рабочей копии.' }
+    if ($LASTEXITCODE -ne 0) { Stop-WithError 'Could not inspect working tree status.' }
     if ($status.Count -gt 0) {
-        Write-Log 'Найдены локальные изменения:' 'Yellow'
+        Write-Log 'Local changes detected:' 'Yellow'
         $status | ForEach-Object { Write-Host "  $_" -ForegroundColor Yellow }
-        Stop-WithError 'Рабочая копия не чистая. Обновление остановлено; локальные файлы не перезаписываются.'
+        Stop-WithError 'Working tree is not clean. Update stopped; local files were not overwritten.'
     }
 
-    Write-Log 'Этап 2/4. Проверка обновлений на GitHub.' 'Cyan'
-    Write-Log "Получаю состояние origin/$Branch ..."
+    Write-Log 'Step 2/4. Checking GitHub updates.' 'Cyan'
+    Write-Log "Fetching origin/$Branch ..."
     & git fetch origin $Branch
-    if ($LASTEXITCODE -ne 0) { Stop-WithError 'Git fetch завершился с ошибкой. Проверь интернет и доступ к GitHub.' }
+    if ($LASTEXITCODE -ne 0) { Stop-WithError 'Git fetch failed. Check internet access and GitHub permissions.' }
 
     $behindText = (& git rev-list --count "HEAD..origin/$Branch" 2>&1 | Out-String).Trim()
-    if ($LASTEXITCODE -ne 0) { Stop-WithError 'Не удалось сравнить локальную и удалённую ветки.' }
+    if ($LASTEXITCODE -ne 0) { Stop-WithError 'Could not compare local and remote branches.' }
     $aheadText = (& git rev-list --count "origin/$Branch..HEAD" 2>&1 | Out-String).Trim()
-    if ($LASTEXITCODE -ne 0) { Stop-WithError 'Не удалось сравнить локальную и удалённую ветки.' }
+    if ($LASTEXITCODE -ne 0) { Stop-WithError 'Could not compare local and remote branches.' }
     $behind = [int]$behindText
     $ahead = [int]$aheadText
     $updated = $false
 
     if ($behind -gt 0 -and $ahead -gt 0) {
-        Stop-WithError "Ветки разошлись: локально впереди $ahead коммит(ов), на GitHub впереди $behind. Нужна ручная проверка."
+        Stop-WithError "Branches diverged: local is ahead by $ahead commit(s), remote is ahead by $behind. Manual review required."
     } elseif ($behind -gt 0) {
-        Write-Log "Найдено новых коммитов: $behind. Обновляю проект..." 'Yellow'
+        Write-Log "New commits found: $behind. Updating project..." 'Yellow'
         & git merge --ff-only "origin/$Branch"
-        if ($LASTEXITCODE -ne 0) { Stop-WithError 'Не удалось безопасно применить обновления Git.' }
+        if ($LASTEXITCODE -ne 0) { Stop-WithError 'Could not safely apply Git updates.' }
         $updated = $true
-        Write-Log 'Исходники успешно обновлены.' 'Green'
+        Write-Log 'Source updated successfully.' 'Green'
     } else {
-        Write-Log 'Новых коммитов нет. Исходники актуальны.' 'Green'
+        Write-Log 'No new commits. Source is up to date.' 'Green'
     }
 
     $needBuild = $updated -or -not (Test-Path $Exe)
     if ($needBuild) {
-        Write-Log 'Этап 3/4. Сборка Marfa Widget Designer (Release).' 'Cyan'
-        Write-Log 'Запускаю dotnet build. Вывод сборки будет показан ниже.'
+        Write-Log 'Step 3/4. Building Marfa Widget Designer (Release).' 'Cyan'
+        Write-Log 'Starting dotnet build. Build output follows.'
         & dotnet build $Project --configuration Release
-        if ($LASTEXITCODE -ne 0) { Stop-WithError "Сборка завершилась с кодом $LASTEXITCODE. Программа не будет запущена." }
-        if (-not (Test-Path $Exe)) { Stop-WithError "Сборка завершилась без ошибки, но EXE не найден: $Exe" }
-        Write-Log 'Сборка успешно завершена.' 'Green'
+        if ($LASTEXITCODE -ne 0) { Stop-WithError "Build failed with exit code $LASTEXITCODE. Application will not start." }
+        if (-not (Test-Path $Exe)) { Stop-WithError "Build reported success, but EXE was not found: $Exe" }
+        Write-Log 'Build completed successfully.' 'Green'
     } else {
-        Write-Log 'Пересборка не требуется: Git не изменился, готовый EXE уже существует.' 'Green'
+        Write-Log 'No rebuild needed: Git is unchanged and the EXE already exists.' 'Green'
     }
 
-    Write-Log 'Этап 4/4. Запуск приложения.' 'Cyan'
+    Write-Log 'Step 4/4. Starting application.' 'Cyan'
     Write-Log "Файл: $Exe"
     Start-Process -FilePath $Exe -WorkingDirectory (Split-Path $Exe)
-    Write-Log 'Marfa Widget Designer запущен.' 'Green'
+    Write-Log 'Marfa Widget Designer started.' 'Green'
 } finally {
     Pop-Location
 }
 Write-Host ''
 Write-Host "Журнал запуска: $LogFile" -ForegroundColor DarkGray
-Write-Host 'Это окно можно закрыть после запуска программы.' -ForegroundColor DarkGray
+Write-Host 'You can close this window after the application starts.' -ForegroundColor DarkGray
