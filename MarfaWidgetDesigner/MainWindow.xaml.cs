@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using Microsoft.Win32;
 using MarfaWidgetDesigner.Models;
@@ -201,6 +202,90 @@ public partial class MainWindow : Window
         RefreshCanvas();
     }
 
+    private void AddImage_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Filter = "Изображения (*.png;*.jpg;*.jpeg;*.bmp;*.gif)|*.png;*.jpg;*.jpeg;*.bmp;*.gif|Все файлы (*.*)|*.*"
+        };
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            var data = ReadImageAsBase64(dialog.FileName);
+            AddElement("image", System.IO.Path.GetFileName(dialog.FileName), 14, "#FFFFFFFF", "Normal", 0.1, 0.1);
+            if (_selected == null) return;
+            _selected.ImageData = data;
+            _selected.ImageFit = "contain";
+            _selected.Width = 0.38;
+            _selected.Height = 0.38;
+            UpdateInspector();
+            RefreshCanvas();
+            StatusText.Text = "Изображение добавлено в макет";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Добавление изображения", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void ChooseImage_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selected == null || !_selected.Type.Equals("image", StringComparison.OrdinalIgnoreCase)) return;
+        var dialog = new OpenFileDialog
+        {
+            Filter = "Изображения (*.png;*.jpg;*.jpeg;*.bmp;*.gif)|*.png;*.jpg;*.jpeg;*.bmp;*.gif|Все файлы (*.*)|*.*"
+        };
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            _selected.ImageData = ReadImageAsBase64(dialog.FileName);
+            _selected.Text = System.IO.Path.GetFileName(dialog.FileName);
+            ElementsList.Items.Refresh();
+            UpdateInspector();
+            RefreshCanvas();
+            StatusText.Text = "Изображение заменено";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Замена изображения", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private static string ReadImageAsBase64(string path)
+    {
+        var source = File.ReadAllBytes(path);
+        if (source.Length > 12 * 1024 * 1024)
+            throw new InvalidDataException("Исходный файл изображения слишком большой (максимум 12 МБ).");
+        var bitmap = new BitmapImage();
+        using (var input = new MemoryStream(source))
+        {
+            bitmap.BeginInit();
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.DecodePixelWidth = 1024;
+            bitmap.StreamSource = input;
+            bitmap.EndInit();
+            bitmap.Freeze();
+        }
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using var output = new MemoryStream();
+        encoder.Save(output);
+        if (output.Length > 1_048_576)
+            throw new InvalidDataException("После обработки изображение должно занимать не более 1 МБ. Уменьшите его размер или выберите более лёгкий файл.");
+        return Convert.ToBase64String(output.ToArray());
+    }
+
+    private void ImageFit_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_updatingInspector || _selected == null ||
+            !_selected.Type.Equals("image", StringComparison.OrdinalIgnoreCase)) return;
+        if (ImageFitComboBox.SelectedValue is string fit)
+        {
+            _selected.ImageFit = fit;
+            RefreshCanvas();
+        }
+    }
+
     private void AddElement(string type, string text, double size, string color, string weight, double x, double y)
     {
         var element = new WidgetElement
@@ -250,7 +335,9 @@ public partial class MainWindow : Window
             SweepAngle = _selected.SweepAngle,
             HistoryPeriodMs = _selected.HistoryPeriodMs,
             Direction = _selected.Direction,
-            ShowValue = _selected.ShowValue
+            ShowValue = _selected.ShowValue,
+            ImageData = _selected.ImageData,
+            ImageFit = _selected.ImageFit
         };
         _layout.Elements.Add(copy);
         ElementsList.SelectedItem = copy;
@@ -605,6 +692,10 @@ public partial class MainWindow : Window
         FilledCheckBox.IsChecked = item?.Filled ?? false;
         IsVisibleCheckBox.IsEnabled = item != null;
         FilledCheckBox.IsEnabled = item?.Type.Equals("frame", StringComparison.OrdinalIgnoreCase) == true;
+        var isImage = item?.Type.Equals("image", StringComparison.OrdinalIgnoreCase) == true;
+        ChooseImageButton.IsEnabled = isImage;
+        ImageFitComboBox.IsEnabled = isImage;
+        ImageFitComboBox.SelectedValue = item?.ImageFit ?? "contain";
         if (item != null)
         {
             SetSliderFromText(FontSizeSlider, FontSizeBox.Text);
@@ -649,8 +740,16 @@ public partial class MainWindow : Window
             var isVisual = item.Type.Equals("arcGauge", StringComparison.OrdinalIgnoreCase)
                 || item.Type.Equals("linearBar", StringComparison.OrdinalIgnoreCase)
                 || item.Type.Equals("sparkline", StringComparison.OrdinalIgnoreCase);
+            var isImage = item.Type.Equals("image", StringComparison.OrdinalIgnoreCase);
 
             FrameworkElement child;
+            if (isImage)
+            {
+                var source = CreateImageSource(item.ImageData);
+                child = source == null
+                    ? new Border { Background = new SolidColorBrush(Color.FromRgb(55, 62, 74)), Child = new TextBlock { Text = "Изображение", Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } }
+                    : new Image { Source = source, Stretch = ParseImageStretch(item.ImageFit), Opacity = Math.Clamp(item.Opacity, 0, 1) };
+            }
             if (isShape)
             {
                 child = new Border
@@ -702,6 +801,32 @@ public partial class MainWindow : Window
             DesignCanvas.Children.Add(visual);
         }
     }
+
+    private static BitmapImage? CreateImageSource(string? imageData)
+    {
+        if (string.IsNullOrWhiteSpace(imageData)) return null;
+        try
+        {
+            var bytes = Convert.FromBase64String(imageData);
+            using var stream = new MemoryStream(bytes);
+            var image = new BitmapImage();
+            image.BeginInit();
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.DecodePixelWidth = 1024;
+            image.StreamSource = stream;
+            image.EndInit();
+            image.Freeze();
+            return image;
+        }
+        catch { return null; }
+    }
+
+    private static Stretch ParseImageStretch(string? fit) => fit?.ToLowerInvariant() switch
+    {
+        "cover" => Stretch.UniformToFill,
+        "stretch" => Stretch.Fill,
+        _ => Stretch.Uniform
+    };
 
     private FrameworkElement CreateVisualPreview(WidgetElement item)
     {
