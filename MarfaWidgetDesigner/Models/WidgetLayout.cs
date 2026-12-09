@@ -34,6 +34,7 @@ public sealed class WidgetElement
     public double Height { get; set; } = 0.22;
     public double StrokeWidth { get; set; } = 2;
     public bool Filled { get; set; } = true;
+    public bool IsVisible { get; set; } = true;
     public double MinValue { get; set; } = 0;
     public double MaxValue { get; set; } = 100;
     public double SweepAngle { get; set; } = 220;
