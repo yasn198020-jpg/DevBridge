@@ -15,6 +15,8 @@ public partial class MainWindow : Window
     private WidgetLayout _layout = new();
     private WidgetElement? _selected;
     private bool _updatingInspector;
+    private bool _syncingNumericControls;
+    private bool _saving;
     private bool _dragging;
     private Point _dragOffset;
     private string? _currentFile;
@@ -78,6 +80,7 @@ public partial class MainWindow : Window
 
     private async void Save_Click(object sender, RoutedEventArgs e)
     {
+        if (_saving) return;
         if (string.IsNullOrWhiteSpace(_currentFile))
         {
             var dialog = new SaveFileDialog
@@ -92,6 +95,12 @@ public partial class MainWindow : Window
 
         try
         {
+            _saving = true;
+            ApplyInspectorToSelected();
+            ApplyCanvasSizeFromFields();
+            ValidateColor(BackgroundBox.Text);
+            _layout.BackgroundColor = BackgroundBox.Text.Trim();
+            ApplyColorRules();
             await LayoutFileService.SaveAsync(_currentFile, _layout);
             StatusText.Text = $"Сохранено: {System.IO.Path.GetFileName(_currentFile)}";
         }
@@ -99,6 +108,11 @@ public partial class MainWindow : Window
         {
             MessageBox.Show($"Не удалось сохранить макет:\n{ex.Message}", "Marfa Widget Designer",
                 MessageBoxButton.OK, MessageBoxImage.Error);
+            StatusText.Text = "Ошибка сохранения: " + ex.Message;
+        }
+        finally
+        {
+            _saving = false;
         }
     }
 
@@ -222,17 +236,96 @@ public partial class MainWindow : Window
 
     private void CanvasSize_Changed(object sender, TextChangedEventArgs e)
     {
-        if (!IsLoaded || !double.TryParse(WidthBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var w)
+        ApplyCanvasSizeFromFields();
+    }
+
+    private void ApplyCanvasSizeFromFields()
+    {
+        if (!double.TryParse(WidthBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var w)
             || !double.TryParse(HeightBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var h)) return;
         if (w < 80 || w > 1000 || h < 60 || h > 1000) return;
         _layout.Width = w;
         _layout.Height = h;
+        if (!_syncingNumericControls)
+        {
+            _syncingNumericControls = true;
+            CanvasWidthSlider.Value = w;
+            CanvasHeightSlider.Value = h;
+            _syncingNumericControls = false;
+        }
         RefreshCanvas();
     }
 
     private void ElementProperty_Changed(object sender, TextChangedEventArgs e)
     {
+        if (_updatingInspector || _syncingNumericControls) return;
         ApplyInspectorToSelected();
+        SyncElementSlidersFromFields();
+    }
+
+    private void NumericSlider_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (!IsLoaded || _updatingInspector || _syncingNumericControls || sender is not Slider slider) return;
+        var value = slider.Value.ToString("0.###", CultureInfo.InvariantCulture);
+        _syncingNumericControls = true;
+        switch (slider.Name)
+        {
+            case "CanvasWidthSlider": WidthBox.Text = value; break;
+            case "CanvasHeightSlider": HeightBox.Text = value; break;
+            case "FontSizeSlider": FontSizeBox.Text = value; break;
+            case "OpacitySlider": OpacityBox.Text = value; break;
+            case "ElementWidthSlider": ElementWidthBox.Text = value; break;
+            case "ElementHeightSlider": ElementHeightBox.Text = value; break;
+            case "StrokeWidthSlider": StrokeWidthBox.Text = value; break;
+            case "XSlider": XBox.Text = value; break;
+            case "YSlider": YBox.Text = value; break;
+            case "Threshold1Slider": Threshold1Box.Text = value; break;
+            case "Threshold2Slider": Threshold2Box.Text = value; break;
+        }
+        _syncingNumericControls = false;
+
+        if (slider.Name is "CanvasWidthSlider" or "CanvasHeightSlider")
+            ApplyCanvasSizeFromFields();
+        else if (slider.Name is "Threshold1Slider" or "Threshold2Slider")
+            TryApplyColorRulesFromControls();
+        else
+            ApplyInspectorToSelected();
+    }
+
+    private void SyncElementSlidersFromFields()
+    {
+        if (_selected == null) return;
+        _syncingNumericControls = true;
+        SetSliderFromText(FontSizeSlider, FontSizeBox.Text);
+        SetSliderFromText(OpacitySlider, OpacityBox.Text);
+        SetSliderFromText(ElementWidthSlider, ElementWidthBox.Text);
+        SetSliderFromText(ElementHeightSlider, ElementHeightBox.Text);
+        SetSliderFromText(StrokeWidthSlider, StrokeWidthBox.Text);
+        SetSliderFromText(XSlider, XBox.Text);
+        SetSliderFromText(YSlider, YBox.Text);
+        _syncingNumericControls = false;
+    }
+
+    private static void SetSliderFromText(Slider slider, string value)
+    {
+        if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number))
+            slider.Value = Math.Clamp(number, slider.Minimum, slider.Maximum);
+    }
+
+    private void ThresholdBox_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (_updatingInspector || _syncingNumericControls) return;
+        _syncingNumericControls = true;
+        SetSliderFromText(Threshold1Slider, Threshold1Box.Text);
+        SetSliderFromText(Threshold2Slider, Threshold2Box.Text);
+        _syncingNumericControls = false;
+        TryApplyColorRulesFromControls();
+    }
+
+    private void TryApplyColorRulesFromControls()
+    {
+        try { ApplyColorRules(); }
+        catch (InvalidDataException) { /* Keep the current valid rule until both values are valid. */ }
     }
 
     private void ApplyInspectorToSelected()
@@ -374,6 +467,10 @@ public partial class MainWindow : Window
         Threshold1ColorBox.Text = _layout.Threshold1Color;
         Threshold2Box.Text = _layout.Threshold2.ToString(CultureInfo.InvariantCulture);
         Threshold2ColorBox.Text = _layout.Threshold2Color;
+        _syncingNumericControls = true;
+        Threshold1Slider.Value = Math.Clamp(_layout.Threshold1, Threshold1Slider.Minimum, Threshold1Slider.Maximum);
+        Threshold2Slider.Value = Math.Clamp(_layout.Threshold2, Threshold2Slider.Minimum, Threshold2Slider.Maximum);
+        _syncingNumericControls = false;
     }
 
     private void ApplyColorRules()
@@ -424,6 +521,26 @@ public partial class MainWindow : Window
         ElementWidthBox.Text = item?.Width.ToString("0.###", CultureInfo.InvariantCulture) ?? "";
         ElementHeightBox.Text = item?.Height.ToString("0.###", CultureInfo.InvariantCulture) ?? "";
         StrokeWidthBox.Text = item?.StrokeWidth.ToString("0.###", CultureInfo.InvariantCulture) ?? "";
+        if (item != null)
+        {
+            SetSliderFromText(FontSizeSlider, FontSizeBox.Text);
+            SetSliderFromText(OpacitySlider, OpacityBox.Text);
+            SetSliderFromText(ElementWidthSlider, ElementWidthBox.Text);
+            SetSliderFromText(ElementHeightSlider, ElementHeightBox.Text);
+            SetSliderFromText(StrokeWidthSlider, StrokeWidthBox.Text);
+            SetSliderFromText(XSlider, XBox.Text);
+            SetSliderFromText(YSlider, YBox.Text);
+        }
+        else
+        {
+            FontSizeSlider.Value = 24;
+            OpacitySlider.Value = 1;
+            ElementWidthSlider.Value = 0.35;
+            ElementHeightSlider.Value = 0.22;
+            StrokeWidthSlider.Value = 2;
+            XSlider.Value = 0;
+            YSlider.Value = 0;
+        }
         _updatingInspector = false;
     }
 
@@ -559,6 +676,11 @@ public partial class MainWindow : Window
         _updatingInspector = true;
         XBox.Text = _selected?.X.ToString("0.###", CultureInfo.InvariantCulture) ?? "";
         YBox.Text = _selected?.Y.ToString("0.###", CultureInfo.InvariantCulture) ?? "";
+        if (_selected != null)
+        {
+            SetSliderFromText(XSlider, XBox.Text);
+            SetSliderFromText(YSlider, YBox.Text);
+        }
         _updatingInspector = false;
     }
 
