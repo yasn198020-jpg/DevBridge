@@ -32,6 +32,9 @@
                             <Button Content="Подпись" Click="AddLabel_Click"/>
                             <Button Content="Цветная область" Click="AddRectangle_Click"/>
                             <Button Content="Рамка" Click="AddFrame_Click"/>
+                            <Button Content="Дуга" Click="AddArcGauge_Click"/>
+                            <Button Content="Линейная шкала" Click="AddLinearBar_Click"/>
+                            <Button Content="Миниграфик" Click="AddSparkline_Click"/>
                         </StackPanel>
                     </Expander>
                     <Expander Header="ЭЛЕМЕНТ" IsExpanded="False" ExpandDirection="Down" Background="#303844" Foreground="#91B9F5" Padding="6,3">
@@ -134,9 +137,20 @@
                         <TextBlock Text="Высота области (0.02–1)"/>
                         <Slider x:Name="ElementHeightSlider" Minimum="0.02" Maximum="1" Value="0.22" ValueChanged="NumericSlider_Changed"/>
                         <TextBox x:Name="ElementHeightBox" TextChanged="ElementProperty_Changed"/>
-                        <TextBlock Text="Толщина рамки (0.5–24)"/>
+                        <TextBlock Text="Толщина линии / шкалы (0.5–24)"/>
                         <Slider x:Name="StrokeWidthSlider" Minimum="0.5" Maximum="24" Value="2" ValueChanged="NumericSlider_Changed"/>
                         <TextBox x:Name="StrokeWidthBox" TextChanged="ElementProperty_Changed"/>
+                        <TextBlock Text="Диапазон индикатора: минимум / максимум"/>
+                        <TextBox x:Name="MinValueBox" Text="0" TextChanged="ElementProperty_Changed"/>
+                        <TextBox x:Name="MaxValueBox" Text="100" TextChanged="ElementProperty_Changed"/>
+                        <TextBlock Text="Угол дуги (90–360°)"/>
+                        <TextBox x:Name="SweepAngleBox" Text="220" TextChanged="ElementProperty_Changed"/>
+                        <TextBlock Text="Период миниграфика (мс)"/>
+                        <TextBox x:Name="HistoryPeriodBox" Text="3600000" TextChanged="ElementProperty_Changed"/>
+                        <TextBlock Text="Направление линейной шкалы (horizontal / vertical)"/>
+                        <TextBox x:Name="DirectionBox" Text="horizontal" TextChanged="ElementProperty_Changed"/>
+                        <TextBlock Text="Показывать текущее значение (true / false)"/>
+                        <TextBox x:Name="ShowValueBox" Text="true" TextChanged="ElementProperty_Changed"/>
                         <TextBlock Text="Положение X / Y" Margin="0,8,0,0"/>
                         <TextBlock Text="Положение X (0–1)"/>
                         <Slider x:Name="XSlider" Minimum="0" Maximum="1" Value="0.08" ValueChanged="NumericSlider_Changed"/>
