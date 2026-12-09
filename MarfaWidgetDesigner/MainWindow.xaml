@@ -57,7 +57,7 @@
 
             <Border Grid.Column="0" Background="{StaticResource PanelBrush}" Padding="12">
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="НАДПИСИ И ЗНАЧЕНИЯ" FontWeight="Bold" Foreground="#91B9F5" Margin="0,0,0,12"/>
+                    <TextBlock DockPanel.Dock="Top" Text="СЛОИ МАКЕТА" FontWeight="Bold" Foreground="#91B9F5" Margin="0,0,0,12"/>
                     <ListBox x:Name="ElementsList" SelectionChanged="ElementsList_SelectionChanged"
                              Background="#171B21" Foreground="#F0F2F5" BorderBrush="#414A57"
                              DisplayMemberPath="Text"/>
@@ -141,7 +141,7 @@
                             <Button Content="На задний план" Click="SendBackward_Click"/>
                         </StackPanel>
                         <Separator Margin="0,16"/>
-                        <TextBlock Text="ОФОРМЛЕНИЕ · ФОН ВИДЖЕТА" FontWeight="Bold" Foreground="#91B9F5"/>
+                        <TextBlock Text="РИСОВАНИЕ · ФОН ВИДЖЕТА" FontWeight="Bold" Foreground="#91B9F5"/>
                         <TextBlock Text="HEX (#AARRGGBB или #RRGGBB)"/>
                         <TextBox x:Name="BackgroundBox" Text="#00000000"/>
                         <TextBlock Text="Прозрачность фона" Margin="0,5,0,0"/>
