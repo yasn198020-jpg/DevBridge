@@ -27,6 +27,8 @@ public static class AndroidLayoutExportService
             {
                 if (string.IsNullOrWhiteSpace(element.ImageData))
                     throw new InvalidDataException("Для элемента «Изображение» не выбрана картинка.");
+                if (element.ImageData.Length > 1_400_000)
+                    throw new InvalidDataException("Данные одного изображения превышают допустимый размер.");
                 byte[] imageBytes;
                 try { imageBytes = Convert.FromBase64String(element.ImageData); }
                 catch (FormatException ex) { throw new InvalidDataException("Данные изображения повреждены.", ex); }
