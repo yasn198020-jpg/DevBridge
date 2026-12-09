@@ -20,11 +20,11 @@ public static class AndroidLayoutExportService
         var dynamicTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var element in layout.Elements)
         {
-            if (element.Type.Equals("name", StringComparison.OrdinalIgnoreCase) ||
-                element.Type.Equals("value", StringComparison.OrdinalIgnoreCase) ||
-                element.Type.Equals("unit", StringComparison.OrdinalIgnoreCase) ||
-                element.Type.Equals("status", StringComparison.OrdinalIgnoreCase) ||
-                element.Type.Equals("updated", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(element.Type, "name", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(element.Type, "value", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(element.Type, "unit", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(element.Type, "status", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(element.Type, "updated", StringComparison.OrdinalIgnoreCase))
             {
                 if (!dynamicTypes.Add(element.Type))
                     throw new InvalidDataException($"Динамический элемент «{element.Type}» можно добавить только один раз.");
