@@ -10,7 +10,7 @@ namespace MarfaWidgetDesigner.Services;
 public static class AndroidLayoutExportService
 {
     private static readonly HashSet<string> SupportedTypes =
-        new(StringComparer.OrdinalIgnoreCase) { "name", "value", "unit", "status", "updated" };
+        new(StringComparer.OrdinalIgnoreCase) { "name", "value", "unit", "status", "updated", "label", "rectangle", "frame" };
 
     public static async Task ExportAsync(string path, WidgetLayout layout)
     {
@@ -22,14 +22,26 @@ public static class AndroidLayoutExportService
                 throw new InvalidDataException($"Android не поддерживает тип элемента «{element.Type}».");
 
             var color = ParseArgb(element.Color);
-            elements.Add(new JsonObject
+            var exported = new JsonObject
             {
                 ["type"] = element.Type.ToLowerInvariant(),
                 ["size"] = Math.Clamp((int)Math.Round(element.FontSize), 8, 36),
                 ["color"] = color,
                 ["x"] = Math.Clamp(element.X, 0, 0.98),
-                ["y"] = Math.Clamp(element.Y, 0, 0.98)
-            });
+                ["y"] = Math.Clamp(element.Y, 0, 0.98),
+                ["opacity"] = Math.Clamp(element.Opacity, 0, 1),
+                ["text"] = element.Text,
+                ["weight"] = element.FontWeight,
+                ["alignment"] = element.Alignment
+            };
+            if (element.Type.Equals("rectangle", StringComparison.OrdinalIgnoreCase)
+                || element.Type.Equals("frame", StringComparison.OrdinalIgnoreCase))
+            {
+                exported["width"] = Math.Clamp(element.Width, 0.02, 1);
+                exported["height"] = Math.Clamp(element.Height, 0.02, 1);
+                exported["strokeWidth"] = Math.Clamp(element.StrokeWidth, 0.5, 24);
+            }
+            elements.Add(exported);
         }
 
         var output = new JsonObject
