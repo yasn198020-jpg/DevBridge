@@ -36,4 +36,40 @@ Require(elements.All(x => x?["sourceId"] == null && x?["metricId"] == null),
     "Source bindings belong to Android and must not be assigned in Designer.");
 
 Console.WriteLine("PASS: widget layout v2 export contract");
+
+var invalidRange = new WidgetLayout { Name = "Invalid range" };
+invalidRange.Elements.Clear();
+invalidRange.Elements.Add(new WidgetElement
+{
+    Type = "arcGauge",
+    MinValue = 50,
+    MaxValue = 50
+});
+var rangeRejected = false;
+try
+{
+    await AndroidLayoutExportService.ExportAsync(path, invalidRange);
+}
+catch (InvalidDataException)
+{
+    rangeRejected = true;
+}
+Require(rangeRejected, "Gauge with an empty numeric range must be rejected.");
+
+var tooMany = new WidgetLayout { Name = "Too many elements" };
+tooMany.Elements.Clear();
+for (var index = 0; index < 51; index++)
+    tooMany.Elements.Add(new WidgetElement { Type = "value", Text = index.ToString() });
+var countRejected = false;
+try
+{
+    await AndroidLayoutExportService.ExportAsync(path, tooMany);
+}
+catch (InvalidDataException)
+{
+    countRejected = true;
+}
+Require(countRejected, "Layouts above 50 elements must be rejected.");
+
+Console.WriteLine("PASS: invalid ranges and 50-element limit");
 File.Delete(path);
