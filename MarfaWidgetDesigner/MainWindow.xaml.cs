@@ -766,7 +766,7 @@ public partial class MainWindow : Window
             });
         }
 
-        if (item.ShowValue && !item.Type.Equals("sparkline", StringComparison.OrdinalIgnoreCase) == false)
+        if (item.ShowValue && item.Type.Equals("sparkline", StringComparison.OrdinalIgnoreCase))
         {
             // Sparkline labels are drawn in the top-right corner to leave the line visible.
             host.Children.Add(new TextBlock
