@@ -419,6 +419,7 @@ public partial class MainWindow : Window
             color.A = alpha;
             var value = color.ToString();
             BackgroundBox.Text = value;
+            BackgroundOpacityValue.Text = e.NewValue.ToString("0.00", CultureInfo.InvariantCulture);
             _layout.BackgroundColor = value;
             RefreshCanvas();
         }
@@ -432,6 +433,7 @@ public partial class MainWindow : Window
             var color = (Color)ColorConverter.ConvertFromString(_layout.BackgroundColor)!;
             _updatingInspector = true;
             BackgroundOpacitySlider.Value = color.A / 255.0;
+            BackgroundOpacityValue.Text = BackgroundOpacitySlider.Value.ToString("0.00", CultureInfo.InvariantCulture);
             _updatingInspector = false;
         }
         catch { _updatingInspector = false; }
