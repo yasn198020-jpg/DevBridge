@@ -157,6 +157,7 @@
                         <Slider x:Name="BackgroundOpacitySlider" Minimum="0" Maximum="1" Value="0"
                                 TickFrequency="0.05" IsSnapToTickEnabled="False"
                                 ValueChanged="BackgroundOpacity_Changed"/>
+                        <TextBlock x:Name="BackgroundOpacityValue" Text="0.00" Foreground="#AAB5C4" HorizontalAlignment="Right"/>
                         <WrapPanel Margin="0,4,0,2">
                             <Button Content="Прозрачный" Click="BackgroundTransparent_Click"/>
                             <Button Content="Тёмный" Click="BackgroundDark_Click"/>
