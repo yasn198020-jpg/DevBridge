@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using Microsoft.Win32;
 using MarfaWidgetDesigner.Models;
 using MarfaWidgetDesigner.Services;
@@ -164,6 +165,42 @@ public partial class MainWindow : Window
     private void AddFrame_Click(object sender, RoutedEventArgs e) =>
         AddElement("frame", "Рамка", 14, "#FF72A7FF", "Normal", 0.05, 0.12);
 
+    private void AddArcGauge_Click(object sender, RoutedEventArgs e)
+    {
+        AddElement("arcGauge", "23.5", 22, "#FF42D7C7", "Bold", 0.32, 0.16);
+        if (_selected == null) return;
+        _selected.Width = 0.36;
+        _selected.Height = 0.56;
+        _selected.MinValue = 0;
+        _selected.MaxValue = 100;
+        _selected.SweepAngle = 220;
+        UpdateInspector();
+        RefreshCanvas();
+    }
+
+    private void AddLinearBar_Click(object sender, RoutedEventArgs e)
+    {
+        AddElement("linearBar", "48", 14, "#FF42D7C7", "Bold", 0.08, 0.68);
+        if (_selected == null) return;
+        _selected.Width = 0.82;
+        _selected.Height = 0.14;
+        _selected.MinValue = 0;
+        _selected.MaxValue = 100;
+        UpdateInspector();
+        RefreshCanvas();
+    }
+
+    private void AddSparkline_Click(object sender, RoutedEventArgs e)
+    {
+        AddElement("sparkline", "23.5", 12, "#FF72B7FF", "Normal", 0.08, 0.62);
+        if (_selected == null) return;
+        _selected.Width = 0.82;
+        _selected.Height = 0.25;
+        _selected.HistoryPeriodMs = 3_600_000;
+        UpdateInspector();
+        RefreshCanvas();
+    }
+
     private void AddElement(string type, string text, double size, string color, string weight, double x, double y)
     {
         var element = new WidgetElement
@@ -206,7 +243,13 @@ public partial class MainWindow : Window
             Width = _selected.Width,
             Height = _selected.Height,
             StrokeWidth = _selected.StrokeWidth,
-            Filled = _selected.Filled
+            Filled = _selected.Filled,
+            MinValue = _selected.MinValue,
+            MaxValue = _selected.MaxValue,
+            SweepAngle = _selected.SweepAngle,
+            HistoryPeriodMs = _selected.HistoryPeriodMs,
+            Direction = _selected.Direction,
+            ShowValue = _selected.ShowValue
         };
         _layout.Elements.Add(copy);
         ElementsList.SelectedItem = copy;
@@ -357,6 +400,18 @@ public partial class MainWindow : Window
             _selected.Height = Math.Clamp(elementHeight, 0.02, 1);
         if (double.TryParse(StrokeWidthBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var strokeWidth))
             _selected.StrokeWidth = Math.Clamp(strokeWidth, 0.5, 24);
+        if (double.TryParse(MinValueBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var minValue))
+            _selected.MinValue = minValue;
+        if (double.TryParse(MaxValueBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var maxValue))
+            _selected.MaxValue = maxValue;
+        if (double.TryParse(SweepAngleBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var sweepAngle))
+            _selected.SweepAngle = Math.Clamp(sweepAngle, 90, 360);
+        if (long.TryParse(HistoryPeriodBox.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var historyPeriod))
+            _selected.HistoryPeriodMs = Math.Clamp(historyPeriod, 60_000L, 2_592_000_000L);
+        _selected.Direction = DirectionBox.Text.Equals("vertical", StringComparison.OrdinalIgnoreCase)
+            ? "vertical" : "horizontal";
+        if (bool.TryParse(ShowValueBox.Text, out var showValue))
+            _selected.ShowValue = showValue;
         RefreshCanvas();
     }
 
@@ -531,6 +586,12 @@ public partial class MainWindow : Window
         ElementWidthBox.Text = item?.Width.ToString("0.###", CultureInfo.InvariantCulture) ?? "";
         ElementHeightBox.Text = item?.Height.ToString("0.###", CultureInfo.InvariantCulture) ?? "";
         StrokeWidthBox.Text = item?.StrokeWidth.ToString("0.###", CultureInfo.InvariantCulture) ?? "";
+        MinValueBox.Text = item?.MinValue.ToString(CultureInfo.InvariantCulture) ?? "0";
+        MaxValueBox.Text = item?.MaxValue.ToString(CultureInfo.InvariantCulture) ?? "100";
+        SweepAngleBox.Text = item?.SweepAngle.ToString(CultureInfo.InvariantCulture) ?? "220";
+        HistoryPeriodBox.Text = item?.HistoryPeriodMs.ToString(CultureInfo.InvariantCulture) ?? "3600000";
+        DirectionBox.Text = item?.Direction ?? "horizontal";
+        ShowValueBox.Text = item?.ShowValue.ToString().ToLowerInvariant() ?? "true";
         if (item != null)
         {
             SetSliderFromText(FontSizeSlider, FontSizeBox.Text);
@@ -559,7 +620,6 @@ public partial class MainWindow : Window
         if (DesignCanvas == null) return;
         DesignCanvas.Width = _layout.Width;
         DesignCanvas.Height = _layout.Height;
-        // The blue frame is the exact boundary of the widget preview.
         if (WidgetFrame != null)
         {
             WidgetFrame.Width = _layout.Width + 4;
@@ -572,61 +632,186 @@ public partial class MainWindow : Window
         {
             var isShape = item.Type.Equals("rectangle", StringComparison.OrdinalIgnoreCase)
                 || item.Type.Equals("frame", StringComparison.OrdinalIgnoreCase);
-            var text = new TextBlock
-            {
-                Text = item.Text,
-                FontSize = Math.Clamp(item.FontSize, 6, 96),
-                FontWeight = string.Equals(item.FontWeight, "Bold", StringComparison.OrdinalIgnoreCase)
-                    ? FontWeights.Bold : FontWeights.Normal,
-                Foreground = CreateBrush(item.Color, Colors.White),
-                Opacity = Math.Clamp(item.Opacity, 0, 1),
-                TextAlignment = ParseAlignment(item.Alignment),
-                Padding = new Thickness(4, 2, 4, 2),
-                Width = Math.Max(40, _layout.Width - item.X * _layout.Width - 3),
-                MaxWidth = Math.Max(40, _layout.Width - item.X * _layout.Width - 3)
-            };
-            Border visual;
+            var isVisual = item.Type.Equals("arcGauge", StringComparison.OrdinalIgnoreCase)
+                || item.Type.Equals("linearBar", StringComparison.OrdinalIgnoreCase)
+                || item.Type.Equals("sparkline", StringComparison.OrdinalIgnoreCase);
+
+            FrameworkElement child;
             if (isShape)
             {
-                var shape = new Border
+                child = new Border
                 {
                     Background = item.Type.Equals("rectangle", StringComparison.OrdinalIgnoreCase)
                         ? CreateBrush(item.Color, Colors.Transparent) : Brushes.Transparent,
                     BorderBrush = CreateBrush(item.Color, Colors.White),
                     BorderThickness = new Thickness(item.Type.Equals("frame", StringComparison.OrdinalIgnoreCase)
                         ? Math.Clamp(item.StrokeWidth, 0.5, 24) : 0),
-                    Opacity = Math.Clamp(item.Opacity, 0, 1),
-                    CornerRadius = new CornerRadius(0)
+                    Opacity = Math.Clamp(item.Opacity, 0, 1)
                 };
-                visual = new Border
-                {
-                    Width = Math.Max(8, item.Width * _layout.Width),
-                    Height = Math.Max(8, item.Height * _layout.Height),
-                    Child = shape,
-                    BorderBrush = item == _selected ? Brushes.DeepSkyBlue : Brushes.Transparent,
-                    BorderThickness = new Thickness(item == _selected ? 1.5 : 0),
-                    Background = Brushes.Transparent,
-                    Cursor = Cursors.SizeAll,
-                    Tag = item
-                };
+            }
+            else if (isVisual)
+            {
+                child = CreateVisualPreview(item);
             }
             else
             {
-                visual = new Border
+                child = new TextBlock
                 {
-                    Child = text,
-                    BorderBrush = item == _selected ? Brushes.DeepSkyBlue : Brushes.Transparent,
-                    BorderThickness = new Thickness(item == _selected ? 1.5 : 0),
-                    Background = item == _selected ? new SolidColorBrush(Color.FromArgb(35, 70, 150, 255)) : Brushes.Transparent,
-                    Cursor = Cursors.SizeAll,
-                    Tag = item
+                    Text = item.Text,
+                    FontSize = Math.Clamp(item.FontSize, 6, 96),
+                    FontWeight = string.Equals(item.FontWeight, "Bold", StringComparison.OrdinalIgnoreCase)
+                        ? FontWeights.Bold : FontWeights.Normal,
+                    Foreground = CreateBrush(item.Color, Colors.White),
+                    Opacity = Math.Clamp(item.Opacity, 0, 1),
+                    TextAlignment = ParseAlignment(item.Alignment),
+                    Padding = new Thickness(4, 2, 4, 2),
+                    Width = Math.Max(40, _layout.Width - item.X * _layout.Width - 3),
+                    MaxWidth = Math.Max(40, _layout.Width - item.X * _layout.Width - 3)
                 };
             }
+
+            var visual = new Border
+            {
+                Width = isShape || isVisual ? Math.Max(8, item.Width * _layout.Width) : double.NaN,
+                Height = isShape || isVisual ? Math.Max(8, item.Height * _layout.Height) : double.NaN,
+                Child = child,
+                BorderBrush = item == _selected ? Brushes.DeepSkyBlue : Brushes.Transparent,
+                BorderThickness = new Thickness(item == _selected ? 1.5 : 0),
+                Background = item == _selected ? new SolidColorBrush(Color.FromArgb(35, 70, 150, 255)) : Brushes.Transparent,
+                Cursor = Cursors.SizeAll,
+                Tag = item
+            };
             visual.MouseLeftButtonDown += Element_MouseLeftButtonDown;
             Canvas.SetLeft(visual, item.X * _layout.Width);
             Canvas.SetTop(visual, item.Y * _layout.Height);
             DesignCanvas.Children.Add(visual);
         }
+    }
+
+    private FrameworkElement CreateVisualPreview(WidgetElement item)
+    {
+        var width = Math.Max(8, item.Width * _layout.Width);
+        var height = Math.Max(8, item.Height * _layout.Height);
+        var host = new Grid { Width = width, Height = height, ClipToBounds = true };
+        var brush = CreateBrush(item.Color, Colors.DeepSkyBlue);
+        var stroke = Math.Clamp(item.StrokeWidth, 1, 24);
+        var fraction = 0.5;
+        if (double.TryParse(item.Text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
+            && double.IsFinite(value) && item.MaxValue > item.MinValue)
+            fraction = Math.Clamp((value - item.MinValue) / (item.MaxValue - item.MinValue), 0, 1);
+
+        if (item.Type.Equals("arcGauge", StringComparison.OrdinalIgnoreCase))
+        {
+            var sweep = Math.Clamp(item.SweepAngle, 90, 360);
+            host.Children.Add(new Polyline
+            {
+                Points = BuildArcPoints(width, height, sweep, 1),
+                Stroke = brush,
+                StrokeThickness = stroke,
+                StrokeStartLineCap = PenLineCap.Round,
+                StrokeEndLineCap = PenLineCap.Round,
+                Opacity = Math.Clamp(item.Opacity, 0, 1) * 0.22
+            });
+            host.Children.Add(new Polyline
+            {
+                Points = BuildArcPoints(width, height, sweep, fraction),
+                Stroke = brush,
+                StrokeThickness = stroke,
+                StrokeStartLineCap = PenLineCap.Round,
+                StrokeEndLineCap = PenLineCap.Round,
+                Opacity = Math.Clamp(item.Opacity, 0, 1)
+            });
+        }
+        else if (item.Type.Equals("linearBar", StringComparison.OrdinalIgnoreCase))
+        {
+            host.Children.Add(new Border
+            {
+                Background = new SolidColorBrush(Color.FromArgb(55, 180, 190, 205)),
+                CornerRadius = new CornerRadius(Math.Min(width, height) * 0.2)
+            });
+            var fill = new Border
+            {
+                Background = brush,
+                CornerRadius = new CornerRadius(Math.Min(width, height) * 0.2),
+                HorizontalAlignment = item.Direction.Equals("vertical", StringComparison.OrdinalIgnoreCase)
+                    ? HorizontalAlignment.Stretch : HorizontalAlignment.Left,
+                VerticalAlignment = item.Direction.Equals("vertical", StringComparison.OrdinalIgnoreCase)
+                    ? VerticalAlignment.Bottom : VerticalAlignment.Stretch,
+                Width = item.Direction.Equals("vertical", StringComparison.OrdinalIgnoreCase) ? width : width * fraction,
+                Height = item.Direction.Equals("vertical", StringComparison.OrdinalIgnoreCase) ? height * fraction : height,
+                Opacity = Math.Clamp(item.Opacity, 0, 1)
+            };
+            host.Children.Add(fill);
+        }
+        else
+        {
+            var points = new PointCollection();
+            const int count = 24;
+            for (var index = 0; index < count; index++)
+            {
+                var x = width * index / (count - 1.0);
+                var wave = 0.5 + 0.32 * Math.Sin(index * 0.48) + 0.12 * Math.Sin(index * 1.13);
+                var y = height * (0.9 - Math.Clamp(wave, 0.05, 0.95) * 0.75);
+                points.Add(new Point(x, y));
+            }
+            host.Children.Add(new Polyline
+            {
+                Points = points,
+                Stroke = brush,
+                StrokeThickness = stroke,
+                StrokeStartLineCap = PenLineCap.Round,
+                StrokeEndLineCap = PenLineCap.Round,
+                StrokeLineJoin = PenLineJoin.Round,
+                Opacity = Math.Clamp(item.Opacity, 0, 1)
+            });
+        }
+
+        if (item.ShowValue && !item.Type.Equals("sparkline", StringComparison.OrdinalIgnoreCase) == false)
+        {
+            // Sparkline labels are drawn in the top-right corner to leave the line visible.
+            host.Children.Add(new TextBlock
+            {
+                Text = item.Text,
+                Foreground = brush,
+                FontSize = Math.Clamp(item.FontSize, 8, 24),
+                FontWeight = FontWeights.Bold,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(2)
+            });
+        }
+        else if (item.ShowValue && !item.Type.Equals("sparkline", StringComparison.OrdinalIgnoreCase))
+        {
+            host.Children.Add(new TextBlock
+            {
+                Text = item.Text,
+                Foreground = brush,
+                FontSize = Math.Clamp(item.FontSize, 8, 28),
+                FontWeight = FontWeights.Bold,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            });
+        }
+        return host;
+    }
+
+    private static PointCollection BuildArcPoints(double width, double height, double sweep, double fraction)
+    {
+        var points = new PointCollection();
+        var inset = 12.0;
+        var radiusX = Math.Max(1, width / 2 - inset);
+        var radiusY = Math.Max(1, height / 2 - inset);
+        var cx = width / 2;
+        var cy = height / 2;
+        var start = 270 - sweep / 2;
+        var end = start + sweep * Math.Clamp(fraction, 0, 1);
+        var segments = Math.Max(2, (int)Math.Ceiling(sweep * Math.Clamp(fraction, 0, 1) / 5));
+        for (var i = 0; i <= segments; i++)
+        {
+            var angle = (start + (end - start) * i / segments) * Math.PI / 180.0;
+            points.Add(new Point(cx + Math.Cos(angle) * radiusX, cy + Math.Sin(angle) * radiusY));
+        }
+        return points;
     }
 
     private void Element_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
