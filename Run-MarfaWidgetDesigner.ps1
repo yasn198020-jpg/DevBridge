@@ -17,7 +17,7 @@ function Stop-WithError {
     param([string]$Message)
     Write-Log "ОШИБКА: $Message" 'Red'
     Write-Log 'Окно оставлено открытым. Исправь проблему и запусти ярлык ещё раз.' 'Yellow'
-    exit 1
+    throw $Message
 }
 
 Clear-Host
