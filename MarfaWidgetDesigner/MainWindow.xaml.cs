@@ -144,10 +144,10 @@ public partial class MainWindow : Window
         AddElement("label", "Новая надпись", 14, "#FFFFFFFF", "Normal", 0.08, 0.62);
 
     private void AddRectangle_Click(object sender, RoutedEventArgs e) =>
-        AddElement("rectangle", "", 14, "#663B82F6", "Normal", 0.08, 0.18);
+        AddElement("rectangle", "Цветная область", 14, "#663B82F6", "Normal", 0.08, 0.18);
 
     private void AddFrame_Click(object sender, RoutedEventArgs e) =>
-        AddElement("frame", "", 14, "#FF72A7FF", "Normal", 0.05, 0.12);
+        AddElement("frame", "Рамка", 14, "#FF72A7FF", "Normal", 0.05, 0.12);
 
     private void AddElement(string type, string text, double size, string color, string weight, double x, double y)
     {
