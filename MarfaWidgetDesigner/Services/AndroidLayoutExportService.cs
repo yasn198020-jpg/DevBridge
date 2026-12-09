@@ -14,6 +14,23 @@ public static class AndroidLayoutExportService
 
     public static async Task ExportAsync(string path, WidgetLayout layout)
     {
+        if (layout.Elements.Count is < 1 or > 50)
+            throw new InvalidDataException("Для Android нужно от 1 до 50 элементов макета.");
+
+        var dynamicTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var element in layout.Elements)
+        {
+            if (element.Type.Equals("name", StringComparison.OrdinalIgnoreCase) ||
+                element.Type.Equals("value", StringComparison.OrdinalIgnoreCase) ||
+                element.Type.Equals("unit", StringComparison.OrdinalIgnoreCase) ||
+                element.Type.Equals("status", StringComparison.OrdinalIgnoreCase) ||
+                element.Type.Equals("updated", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!dynamicTypes.Add(element.Type))
+                    throw new InvalidDataException($"Динамический элемент «{element.Type}» можно добавить только один раз.");
+            }
+        }
+
         var elements = new JsonArray();
 
         foreach (var element in layout.Elements)
