@@ -10,39 +10,35 @@
             <DockPanel>
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
                     <TextBlock Text="MARFA" FontSize="18" FontWeight="Bold" Foreground="#72A7FF" VerticalAlignment="Center" Margin="4,0,12,0"/>
-                    <Border Background="#303844" CornerRadius="5" Padding="6,3" Margin="0,0,8,0">
+                    <Expander Header="ПРОЕКТ" IsExpanded="False" ExpandDirection="Down" Background="#303844" Foreground="#91B9F5" Padding="6,3" Margin="0,0,8,0">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="ПРОЕКТ" Foreground="#91B9F5" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="2,0,6,0"/>
                             <Button Content="Новый" Click="New_Click"/>
                             <Button Content="Открыть…" Click="Open_Click"/>
                             <Button Content="Сохранить" Click="Save_Click" Background="#285FAE"/>
                             <Button Content="Экспорт Android…" Click="ExportAndroid_Click" Background="#347A55"/>
                         </StackPanel>
-                    </Border>
-                    <Border Background="#303844" CornerRadius="5" Padding="6,3" Margin="0,0,8,0">
+                    </Expander>
+                    <Expander Header="НАДПИСИ И ЗНАЧЕНИЯ" IsExpanded="False" ExpandDirection="Down" Background="#303844" Foreground="#91B9F5" Padding="6,3" Margin="0,0,8,0">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="НАДПИСИ И ЗНАЧЕНИЯ" Foreground="#91B9F5" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="2,0,6,0"/>
                             <Button Content="Имя" Click="AddName_Click"/>
                             <Button Content="Значение" Click="AddValue_Click"/>
                             <Button Content="Единицы" Click="AddUnit_Click"/>
                             <Button Content="Статус" Click="AddStatus_Click"/>
                             <Button Content="Время" Click="AddUpdated_Click"/>
                         </StackPanel>
-                    </Border>
-                    <Border Background="#303844" CornerRadius="5" Padding="6,3" Margin="0,0,8,0">
+                    </Expander>
+                    <Expander Header="РИСОВАНИЕ" IsExpanded="False" ExpandDirection="Down" Background="#303844" Foreground="#91B9F5" Padding="6,3" Margin="0,0,8,0">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="РИСОВАНИЕ" Foreground="#91B9F5" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="2,0,6,0"/>
                             <Button Content="Подпись" Click="AddLabel_Click"/>
                             <Button Content="Цветная область" Click="AddRectangle_Click"/>
                             <Button Content="Рамка" Click="AddFrame_Click"/>
                         </StackPanel>
-                    </Border>
-                    <Border Background="#303844" CornerRadius="5" Padding="6,3">
+                    </Expander>
+                    <Expander Header="ЭЛЕМЕНТ" IsExpanded="False" ExpandDirection="Down" Background="#303844" Foreground="#91B9F5" Padding="6,3">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="ЭЛЕМЕНТ" Foreground="#91B9F5" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="2,0,6,0"/>
                             <Button Content="Дублировать" Click="Duplicate_Click"/>
                         </StackPanel>
-                    </Border>
+                    </Expander>
                 </StackPanel>
                 <TextBlock x:Name="StatusText" Text="Готово" DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#AAB5C4" Margin="12,0"/>
             </DockPanel>
