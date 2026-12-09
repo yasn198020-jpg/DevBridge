@@ -104,33 +104,46 @@
             <Border Grid.Column="2" Background="{StaticResource PanelBrush}" Padding="14">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
+                        <TextBlock Text="РАЗМЕР МАКЕТА" FontWeight="Bold" Foreground="#91B9F5" Margin="0,0,0,8"/>
+                        <TextBlock Text="Ширина макета (80–1000 dp)"/>
+                        <Slider x:Name="CanvasWidthSlider" Minimum="80" Maximum="1000" Value="300" ValueChanged="NumericSlider_Changed"/>
+                        <TextBlock Text="Высота макета (60–1000 dp)"/>
+                        <Slider x:Name="CanvasHeightSlider" Minimum="60" Maximum="1000" Value="180" ValueChanged="NumericSlider_Changed"/>
+                        <Separator Margin="0,10"/>
                         <TextBlock Text="СВОЙСТВА ВЫБРАННОГО ЭЛЕМЕНТА" FontWeight="Bold" Foreground="#91B9F5" Margin="0,0,0,12"/>
                         <TextBlock Text="Тип / имя"/>
                         <TextBox x:Name="TypeBox" IsReadOnly="True"/>
                         <TextBlock Text="Текст"/>
                         <TextBox x:Name="ElementTextBox" TextChanged="ElementProperty_Changed"/>
-                        <TextBlock Text="Размер шрифта"/>
+                        <TextBlock Text="Размер шрифта (6–96)"/>
+                        <Slider x:Name="FontSizeSlider" Minimum="6" Maximum="96" Value="24" ValueChanged="NumericSlider_Changed"/>
                         <TextBox x:Name="FontSizeBox" TextChanged="ElementProperty_Changed"/>
                         <TextBlock Text="Цвет (HEX)"/>
                         <TextBox x:Name="ColorBox" TextChanged="ElementProperty_Changed"/>
                         <TextBlock Text="Жирность (Normal / Bold)"/>
                         <TextBox x:Name="WeightBox" TextChanged="ElementProperty_Changed"/>
                         <TextBlock Text="Прозрачность (0–1)"/>
+                        <Slider x:Name="OpacitySlider" Minimum="0" Maximum="1" Value="1" TickFrequency="0.05" ValueChanged="NumericSlider_Changed"/>
                         <TextBox x:Name="OpacityBox" TextChanged="ElementProperty_Changed"/>
                         <TextBlock Text="Выравнивание (Left / Center / Right)"/>
                         <TextBox x:Name="AlignmentBox" TextChanged="ElementProperty_Changed"/>
                         <TextBlock Text="Размер области (ширина / высота, 0–1)"/>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBox x:Name="ElementWidthBox" Width="90" TextChanged="ElementProperty_Changed"/>
-                            <TextBox x:Name="ElementHeightBox" Width="90" TextChanged="ElementProperty_Changed"/>
-                        </StackPanel>
-                        <TextBlock Text="Толщина рамки"/>
+                        <TextBlock Text="Ширина области (0.02–1)"/>
+                        <Slider x:Name="ElementWidthSlider" Minimum="0.02" Maximum="1" Value="0.35" ValueChanged="NumericSlider_Changed"/>
+                        <TextBox x:Name="ElementWidthBox" TextChanged="ElementProperty_Changed"/>
+                        <TextBlock Text="Высота области (0.02–1)"/>
+                        <Slider x:Name="ElementHeightSlider" Minimum="0.02" Maximum="1" Value="0.22" ValueChanged="NumericSlider_Changed"/>
+                        <TextBox x:Name="ElementHeightBox" TextChanged="ElementProperty_Changed"/>
+                        <TextBlock Text="Толщина рамки (0.5–24)"/>
+                        <Slider x:Name="StrokeWidthSlider" Minimum="0.5" Maximum="24" Value="2" ValueChanged="NumericSlider_Changed"/>
                         <TextBox x:Name="StrokeWidthBox" TextChanged="ElementProperty_Changed"/>
                         <TextBlock Text="Положение X / Y" Margin="0,8,0,0"/>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBox x:Name="XBox" Width="90" TextChanged="ElementProperty_Changed"/>
-                            <TextBox x:Name="YBox" Width="90" TextChanged="ElementProperty_Changed"/>
-                        </StackPanel>
+                        <TextBlock Text="Положение X (0–1)"/>
+                        <Slider x:Name="XSlider" Minimum="0" Maximum="1" Value="0.08" ValueChanged="NumericSlider_Changed"/>
+                        <TextBox x:Name="XBox" TextChanged="ElementProperty_Changed"/>
+                        <TextBlock Text="Положение Y (0–1)"/>
+                        <Slider x:Name="YSlider" Minimum="0" Maximum="1" Value="0.35" ValueChanged="NumericSlider_Changed"/>
+                        <TextBox x:Name="YBox" TextChanged="ElementProperty_Changed"/>
                         <Button Content="Применить свойства" Click="ApplyProperties_Click" Background="#285FAE" Margin="0,8,0,0"/>
                         <StackPanel Orientation="Horizontal">
                             <Button Content="На передний план" Click="BringForward_Click"/>
@@ -156,12 +169,14 @@
                         <TextBlock Text="ЗНАЧЕНИЯ · ЦВЕТОВЫЕ ПРАВИЛА" FontWeight="Bold" Foreground="#91B9F5"/>
                         <TextBlock Text="Ниже первого порога (HEX)"/>
                         <TextBox x:Name="BelowValueColorBox" Text="#FF1976D2"/>
-                        <TextBlock Text="Порог 1"/>
-                        <TextBox x:Name="Threshold1Box" Text="18"/>
+                        <TextBlock Text="Порог 1 (-1000…1000)"/>
+                        <Slider x:Name="Threshold1Slider" Minimum="-1000" Maximum="1000" Value="18" ValueChanged="NumericSlider_Changed"/>
+                        <TextBox x:Name="Threshold1Box" Text="18" TextChanged="ThresholdBox_Changed"/>
                         <TextBlock Text="Цвет от порога 1 (HEX)"/>
                         <TextBox x:Name="Threshold1ColorBox" Text="#FF2E7D32"/>
-                        <TextBlock Text="Порог 2"/>
-                        <TextBox x:Name="Threshold2Box" Text="25"/>
+                        <TextBlock Text="Порог 2 (-1000…1000)"/>
+                        <Slider x:Name="Threshold2Slider" Minimum="-1000" Maximum="1000" Value="25" ValueChanged="NumericSlider_Changed"/>
+                        <TextBox x:Name="Threshold2Box" Text="25" TextChanged="ThresholdBox_Changed"/>
                         <TextBlock Text="Цвет от порога 2 (HEX)"/>
                         <TextBox x:Name="Threshold2ColorBox" Text="#FFD32F2F"/>
                         <Button Content="Применить цветовые правила" Click="ApplyColorRules_Click" Background="#285FAE"/>
