@@ -10,7 +10,7 @@ namespace MarfaWidgetDesigner.Services;
 public static class AndroidLayoutExportService
 {
     private static readonly HashSet<string> SupportedTypes =
-        new(StringComparer.OrdinalIgnoreCase) { "name", "value", "unit", "status", "updated", "label", "rectangle", "frame", "arcGauge", "linearBar", "sparkline" };
+        new(StringComparer.OrdinalIgnoreCase) { "name", "value", "unit", "status", "updated", "label", "rectangle", "frame", "arcGauge", "linearBar", "sparkline", "image" };
 
     public static async Task ExportAsync(string path, WidgetLayout layout)
     {
@@ -18,10 +18,24 @@ public static class AndroidLayoutExportService
             throw new InvalidDataException("Для Android нужно от 1 до 50 элементов макета.");
 
         var elementIds = new HashSet<string>(StringComparer.Ordinal);
+        long totalImageBytes = 0;
         foreach (var element in layout.Elements)
         {
             if (string.IsNullOrWhiteSpace(element.Id) || !elementIds.Add(element.Id))
                 throw new InvalidDataException("Каждый элемент должен иметь уникальный ID.");
+            if (element.Type.Equals("image", StringComparison.OrdinalIgnoreCase))
+            {
+                if (string.IsNullOrWhiteSpace(element.ImageData))
+                    throw new InvalidDataException("Для элемента «Изображение» не выбрана картинка.");
+                byte[] imageBytes;
+                try { imageBytes = Convert.FromBase64String(element.ImageData); }
+                catch (FormatException ex) { throw new InvalidDataException("Данные изображения повреждены.", ex); }
+                if (imageBytes.Length > 1_048_576)
+                    throw new InvalidDataException("Размер одной картинки после обработки не должен превышать 1 МБ.");
+                totalImageBytes += imageBytes.Length;
+                if (totalImageBytes > 3_145_728)
+                    throw new InvalidDataException("Общий размер изображений в макете не должен превышать 3 МБ.");
+            }
             if ((element.Type.Equals("arcGauge", StringComparison.OrdinalIgnoreCase) ||
                  element.Type.Equals("linearBar", StringComparison.OrdinalIgnoreCase)) &&
                 (!double.IsFinite(element.MinValue) || !double.IsFinite(element.MaxValue) ||
@@ -68,6 +82,11 @@ public static class AndroidLayoutExportService
                     ? "vertical" : "horizontal",
                 ["showValue"] = element.ShowValue
             };
+            if (type == "image")
+            {
+                exported["imageData"] = element.ImageData;
+                exported["imageFit"] = element.ImageFit is "cover" or "stretch" ? element.ImageFit : "contain";
+            }
             elements.Add(exported);
         }
 
