@@ -17,7 +17,21 @@ public static class LayoutFileService
     public static async Task SaveAsync(string path, WidgetLayout layout)
     {
         var json = JsonSerializer.Serialize(layout, Options);
-        await File.WriteAllTextAsync(path, json);
+        var fullPath = Path.GetFullPath(path);
+        var directory = Path.GetDirectoryName(fullPath)
+            ?? throw new InvalidOperationException("Не удалось определить папку файла макета.");
+        Directory.CreateDirectory(directory);
+        var temporaryPath = Path.Combine(directory, $".{Path.GetFileName(fullPath)}.{Guid.NewGuid():N}.tmp");
+        try
+        {
+            await File.WriteAllTextAsync(temporaryPath, json);
+            File.Move(temporaryPath, fullPath, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(temporaryPath))
+                File.Delete(temporaryPath);
+        }
     }
 
     public static async Task<WidgetLayout> LoadAsync(string path)
