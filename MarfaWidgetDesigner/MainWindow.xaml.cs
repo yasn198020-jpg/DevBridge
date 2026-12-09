@@ -274,7 +274,9 @@ public partial class MainWindow : Window
             bitmap.EndInit();
             bitmap.Freeze();
         }
-        var encoder = new PngBitmapEncoder();
+        BitmapEncoder encoder = bitmap.Format.HasAlpha
+            ? new PngBitmapEncoder()
+            : new JpegBitmapEncoder { QualityLevel = 88 };
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
         using var output = new MemoryStream();
         encoder.Save(output);
