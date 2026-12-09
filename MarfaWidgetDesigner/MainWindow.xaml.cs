@@ -39,6 +39,7 @@ public partial class MainWindow : Window
         WidthBox.Text = _layout.Width.ToString(CultureInfo.InvariantCulture);
         HeightBox.Text = _layout.Height.ToString(CultureInfo.InvariantCulture);
         BackgroundBox.Text = _layout.BackgroundColor;
+        SyncBackgroundOpacityFromColor();
         LoadColorRules();
         RefreshCanvas();
         UpdateInspector();
@@ -62,6 +63,7 @@ public partial class MainWindow : Window
             WidthBox.Text = _layout.Width.ToString(CultureInfo.InvariantCulture);
             HeightBox.Text = _layout.Height.ToString(CultureInfo.InvariantCulture);
             BackgroundBox.Text = _layout.BackgroundColor;
+            SyncBackgroundOpacityFromColor();
             LoadColorRules();
             RefreshCanvas();
             UpdateInspector();
@@ -261,6 +263,26 @@ public partial class MainWindow : Window
     {
         ApplyInspectorToSelected();
         StatusText.Text = "Свойства применены";
+    }
+
+    private void BringForward_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selected == null) return;
+        var index = _layout.Elements.IndexOf(_selected);
+        if (index < 0 || index >= _layout.Elements.Count - 1) return;
+        _layout.Elements.Move(index, index + 1);
+        RefreshCanvas();
+        StatusText.Text = "Элемент перемещён на передний план";
+    }
+
+    private void SendBackward_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selected == null) return;
+        var index = _layout.Elements.IndexOf(_selected);
+        if (index <= 0) return;
+        _layout.Elements.Move(index, index - 1);
+        RefreshCanvas();
+        StatusText.Text = "Элемент перемещён на задний план";
     }
 
     private void ApplyBackground_Click(object sender, RoutedEventArgs e)
