@@ -8,19 +8,33 @@
     <DockPanel>
         <Border DockPanel.Dock="Top" Background="#242A33" Padding="8">
             <DockPanel>
-                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
-                    <TextBlock Text="MARFA" FontSize="18" FontWeight="Bold" Foreground="#72A7FF" VerticalAlignment="Center" Margin="4,0,16,0"/>
-                    <Button Content="Новый" Click="New_Click"/>
-                    <Button Content="Открыть…" Click="Open_Click"/>
-                    <Button Content="Сохранить проект" Click="Save_Click" Background="#285FAE"/>
-                    <Button Content="Экспорт Android…" Click="ExportAndroid_Click" Background="#347A55"/>
-                    <Separator Margin="10,3" Width="1" Background="#596273"/>
-                    <Button Content="Добавить имя" Click="AddName_Click"/>
-                    <Button Content="Добавить значение" Click="AddValue_Click"/>
-                    <Button Content="Добавить единицы" Click="AddUnit_Click"/>
-                    <Button Content="Добавить статус" Click="AddStatus_Click"/>
-                    <Button Content="Добавить время" Click="AddUpdated_Click"/>
-                    <Button Content="Дублировать" Click="Duplicate_Click"/>
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                    <TextBlock Text="MARFA" FontSize="18" FontWeight="Bold" Foreground="#72A7FF" VerticalAlignment="Center" Margin="4,0,12,0"/>
+                    <Border Background="#303844" CornerRadius="5" Padding="6,3" Margin="0,0,8,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="ПРОЕКТ" Foreground="#91B9F5" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="2,0,6,0"/>
+                            <Button Content="Новый" Click="New_Click"/>
+                            <Button Content="Открыть…" Click="Open_Click"/>
+                            <Button Content="Сохранить" Click="Save_Click" Background="#285FAE"/>
+                            <Button Content="Экспорт Android…" Click="ExportAndroid_Click" Background="#347A55"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Background="#303844" CornerRadius="5" Padding="6,3" Margin="0,0,8,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="НАДПИСИ И ЗНАЧЕНИЯ" Foreground="#91B9F5" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="2,0,6,0"/>
+                            <Button Content="Имя" Click="AddName_Click"/>
+                            <Button Content="Значение" Click="AddValue_Click"/>
+                            <Button Content="Единицы" Click="AddUnit_Click"/>
+                            <Button Content="Статус" Click="AddStatus_Click"/>
+                            <Button Content="Время" Click="AddUpdated_Click"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Background="#303844" CornerRadius="5" Padding="6,3">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="ЭЛЕМЕНТ" Foreground="#91B9F5" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="2,0,6,0"/>
+                            <Button Content="Дублировать" Click="Duplicate_Click"/>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
                 <TextBlock x:Name="StatusText" Text="Готово" DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#AAB5C4" Margin="12,0"/>
             </DockPanel>
@@ -35,7 +49,7 @@
 
             <Border Grid.Column="0" Background="{StaticResource PanelBrush}" Padding="12">
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="ЭЛЕМЕНТЫ МАКЕТА" FontWeight="Bold" Foreground="#91B9F5" Margin="0,0,0,12"/>
+                    <TextBlock DockPanel.Dock="Top" Text="НАДПИСИ И ЗНАЧЕНИЯ" FontWeight="Bold" Foreground="#91B9F5" Margin="0,0,0,12"/>
                     <ListBox x:Name="ElementsList" SelectionChanged="ElementsList_SelectionChanged"
                              Background="#171B21" Foreground="#F0F2F5" BorderBrush="#414A57"
                              DisplayMemberPath="Text"/>
@@ -86,7 +100,7 @@
             <Border Grid.Column="2" Background="{StaticResource PanelBrush}" Padding="14">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                        <TextBlock Text="СВОЙСТВА ЭЛЕМЕНТА" FontWeight="Bold" Foreground="#91B9F5" Margin="0,0,0,12"/>
+                        <TextBlock Text="СВОЙСТВА ВЫБРАННОГО ЭЛЕМЕНТА" FontWeight="Bold" Foreground="#91B9F5" Margin="0,0,0,12"/>
                         <TextBlock Text="Тип / имя"/>
                         <TextBox x:Name="TypeBox" IsReadOnly="True"/>
                         <TextBlock Text="Текст"/>
@@ -108,7 +122,7 @@
                         </StackPanel>
                         <Button Content="Применить свойства" Click="ApplyProperties_Click" Background="#285FAE" Margin="0,8,0,0"/>
                         <Separator Margin="0,16"/>
-                        <TextBlock Text="ЦВЕТ ФОНА ВИДЖЕТА" FontWeight="Bold" Foreground="#91B9F5"/>
+                        <TextBlock Text="ОФОРМЛЕНИЕ · ФОН ВИДЖЕТА" FontWeight="Bold" Foreground="#91B9F5"/>
                         <TextBlock Text="HEX (#AARRGGBB или #RRGGBB)"/>
                         <TextBox x:Name="BackgroundBox" Text="#00000000"/>
                         <WrapPanel Margin="0,4,0,2">
@@ -120,7 +134,7 @@
                         </WrapPanel>
                         <Button Content="Применить фон" Click="ApplyBackground_Click" Background="#285FAE"/>
                         <Separator Margin="0,14"/>
-                        <TextBlock Text="ЦВЕТ ЗНАЧЕНИЯ ПО ПОРОГАМ" FontWeight="Bold" Foreground="#91B9F5"/>
+                        <TextBlock Text="ЗНАЧЕНИЯ · ЦВЕТОВЫЕ ПРАВИЛА" FontWeight="Bold" Foreground="#91B9F5"/>
                         <TextBlock Text="Ниже первого порога (HEX)"/>
                         <TextBox x:Name="BelowValueColorBox" Text="#FF1976D2"/>
                         <TextBlock Text="Порог 1"/>
