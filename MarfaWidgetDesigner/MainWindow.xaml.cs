@@ -319,7 +319,10 @@ public partial class MainWindow : Window
 
     private void ThresholdBox_Changed(object sender, TextChangedEventArgs e)
     {
-        if (_updatingInspector || _syncingNumericControls) return;
+        // Threshold Text values are assigned by XAML before the sliders are created.
+        // Ignore these initial events; the XAML slider defaults already match the
+        // initial threshold values and later user edits run after the window loads.
+        if (!IsLoaded || _updatingInspector || _syncingNumericControls) return;
         _syncingNumericControls = true;
         SetSliderFromText(Threshold1Slider, Threshold1Box.Text);
         SetSliderFromText(Threshold2Slider, Threshold2Box.Text);
