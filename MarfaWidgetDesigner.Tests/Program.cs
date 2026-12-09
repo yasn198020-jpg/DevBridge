@@ -15,6 +15,13 @@ layout.Elements.Add(new WidgetElement { Type = "value", Text = "48.2" });
 layout.Elements.Add(new WidgetElement { Type = "arcGauge", Text = "21.5", Width = 0.35, Height = 0.5 });
 layout.Elements.Add(new WidgetElement { Type = "linearBar", Text = "48.2" });
 layout.Elements.Add(new WidgetElement { Type = "sparkline", Text = "21.5" });
+layout.Elements.Add(new WidgetElement
+{
+    Type = "image",
+    Text = "logo.png",
+    ImageData = "AQID",
+    ImageFit = "contain"
+});
 
 await AndroidLayoutExportService.ExportAsync(path, layout);
 var root = JsonNode.Parse(await File.ReadAllTextAsync(path))
@@ -23,8 +30,8 @@ var elements = root["Elements"]?.AsArray()
     ?? throw new InvalidOperationException("Export has no Elements array.");
 
 Require(root["FormatVersion"]?.GetValue<int>() == 2, "Designer must export FormatVersion 2.");
-Require(elements.Count == 5, "All five elements, including repeated VALUE types, must be exported.");
-Require(elements.Select(x => x?["id"]?.GetValue<string>()).Distinct().Count() == 5,
+Require(elements.Count == 6, "All six elements, including repeated VALUE types and an image, must be exported.");
+Require(elements.Select(x => x?["id"]?.GetValue<string>()).Distinct().Count() == 6,
     "Every element must have a stable unique ID.");
 Require(elements.Any(x => x?["type"]?.GetValue<string>() == "arcGauge"),
     "Arc gauge must be exported.");
@@ -32,6 +39,9 @@ Require(elements.Any(x => x?["type"]?.GetValue<string>() == "linearBar"),
     "Linear bar must be exported.");
 Require(elements.Any(x => x?["type"]?.GetValue<string>() == "sparkline"),
     "Sparkline must be exported.");
+var image = elements.Single(x => x?["type"]?.GetValue<string>() == "image");
+Require(image?["imageData"]?.GetValue<string>() == "AQID", "Image bytes must be embedded in Android export.");
+Require(image?["imageFit"]?.GetValue<string>() == "contain", "Image fit mode must be exported.");
 Require(elements.All(x => x?["sourceId"] == null && x?["metricId"] == null),
     "Source bindings belong to Android and must not be assigned in Designer.");
 
