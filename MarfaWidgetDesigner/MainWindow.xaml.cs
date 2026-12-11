@@ -131,9 +131,15 @@ public partial class MainWindow : Window
 
         try
         {
+            // Export the complete current canvas, including edits that are still
+            // present only in the inspector and have not yet lost focus.
+            ApplyInspectorToSelected();
+            ApplyCanvasSizeFromFields();
+            ValidateColor(BackgroundBox.Text);
+            _layout.BackgroundColor = BackgroundBox.Text.Trim();
             ApplyColorRules();
             await AndroidLayoutExportService.ExportAsync(dialog.FileName, _layout);
-            StatusText.Text = $"Android-макет экспортирован: {System.IO.Path.GetFileName(dialog.FileName)}";
+            StatusText.Text = $"Android-макет целиком экспортирован: {System.IO.Path.GetFileName(dialog.FileName)}";
         }
         catch (Exception ex)
         {
