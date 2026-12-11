@@ -280,9 +280,13 @@ public partial class MainWindow : Window
             bitmap.EndInit();
             bitmap.Freeze();
         }
-        BitmapEncoder encoder = bitmap.Format.HasAlpha
-            ? new PngBitmapEncoder()
-            : new JpegBitmapEncoder { QualityLevel = 88 };
+        // WPF PixelFormat has no HasAlpha property. Preserve transparency for
+        // PNG/GIF/BMP inputs; JPEG inputs are already opaque and can be compacted.
+        var extension = System.IO.Path.GetExtension(path);
+        BitmapEncoder encoder = extension.Equals(".jpg", StringComparison.OrdinalIgnoreCase) ||
+                                extension.Equals(".jpeg", StringComparison.OrdinalIgnoreCase)
+            ? new JpegBitmapEncoder { QualityLevel = 88 }
+            : new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
         using var output = new MemoryStream();
         encoder.Save(output);
