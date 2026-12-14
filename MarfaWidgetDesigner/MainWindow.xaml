@@ -52,7 +52,7 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="210"/>
                 <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="270"/>
+                <ColumnDefinition Width="310"/>
             </Grid.ColumnDefinitions>
 
             <Border Grid.Column="0" Background="{StaticResource PanelBrush}" Padding="12">
@@ -152,7 +152,7 @@
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>
-                    <TabItem Header="Размещение">
+                    <TabItem Header="Позиция">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8">
                             <StackPanel>
                                 <TextBlock Text="РАЗМЕР И ПОЛОЖЕНИЕ" FontWeight="Bold" Foreground="#91B9F5" Margin="0,0,0,8"/>
@@ -178,7 +178,7 @@
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>
-                    <TabItem Header="Внешний вид">
+                    <TabItem Header="Вид">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8">
                             <StackPanel>
                                 <TextBlock Text="ОФОРМЛЕНИЕ ЭЛЕМЕНТА" FontWeight="Bold" Foreground="#91B9F5" Margin="0,0,0,8"/>
@@ -228,12 +228,13 @@
                                 <TextBox x:Name="HistoryPeriodBox" Text="3600000" TextChanged="ElementProperty_Changed"/>
                                 <TextBlock Text="Направление линейной шкалы (horizontal / vertical)" Margin="0,8,0,0" TextWrapping="Wrap"/>
                                 <TextBox x:Name="DirectionBox" Text="horizontal" TextChanged="ElementProperty_Changed"/>
-                                <CheckBox x:Name="ShowValueBox" Content="Показывать текущее значение" IsThreeState="False" Margin="0,8"/>
+                                <TextBlock Text="Показывать текущее значение (true / false)" Margin="0,8,0,0"/>
+                                <TextBox x:Name="ShowValueBox" Text="true" TextChanged="ElementProperty_Changed"/>
                                 <TextBlock Text="Для миниграфика числовое значение не отображается." Foreground="#8995A5" FontSize="11" TextWrapping="Wrap"/>
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>
-                    <TabItem Header="Дополнительно">
+                    <TabItem Header="Ещё">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8">
                             <StackPanel>
                                 <TextBlock Text="ВЫБРАННЫЙ ЭЛЕМЕНТ" FontWeight="Bold" Foreground="#91B9F5" Margin="0,0,0,8"/>
