@@ -107,6 +107,15 @@
 
             <Border Grid.Column="2" Background="{StaticResource PanelBrush}" Padding="10">
                 <TabControl Background="#20262F" BorderBrush="#414A57" Foreground="{StaticResource TextBrush}">
+                    <TabControl.Resources>
+                        <!-- Контрастные и читаемые подписи всех настроек в инспекторе. -->
+                        <Style TargetType="{x:Type TextBlock}">
+                            <Setter Property="Foreground" Value="#E2E8F0"/>
+                            <Setter Property="FontSize" Value="13"/>
+                            <Setter Property="Margin" Value="0,3,0,3"/>
+                            <Setter Property="VerticalAlignment" Value="Center"/>
+                        </Style>
+                    </TabControl.Resources>
                     <TabItem Header="Макет">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8">
                             <StackPanel>
