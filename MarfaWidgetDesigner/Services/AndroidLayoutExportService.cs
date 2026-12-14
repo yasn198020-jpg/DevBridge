@@ -96,8 +96,10 @@ public static class AndroidLayoutExportService
         {
             ["FormatVersion"] = 2,
             ["Name"] = layout.Name,
-            ["Width"] = layout.Width,
-            ["Height"] = layout.Height,
+            // The Android importer stores design dimensions as integer dp.
+            // Export the same rounded dimensions shown by the Windows preview.
+            ["Width"] = (int)Math.Round(layout.Width, MidpointRounding.AwayFromZero),
+            ["Height"] = (int)Math.Round(layout.Height, MidpointRounding.AwayFromZero),
             ["BackgroundColor"] = layout.BackgroundColor,
             ["BelowColor"] = ParseArgb(layout.BelowValueColor),
             ["Thresholds"] = new JsonArray

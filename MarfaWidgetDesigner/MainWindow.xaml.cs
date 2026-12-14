@@ -14,6 +14,11 @@ namespace MarfaWidgetDesigner;
 
 public partial class MainWindow : Window
 {
+    // Layout values are Android dp. WPF Canvas uses 1/96-inch DIPs;
+    // 1 dp therefore occupies 96/160 DIP in the physical-size preview.
+    private const double PreviewDpToDip = 96.0 / 160.0;
+    private double PreviewWidth => Math.Round(_layout.Width, MidpointRounding.AwayFromZero) * PreviewDpToDip;
+    private double PreviewHeight => Math.Round(_layout.Height, MidpointRounding.AwayFromZero) * PreviewDpToDip;
     private WidgetLayout _layout = new();
     private WidgetElement? _selected;
     private bool _updatingInspector;
@@ -742,12 +747,14 @@ public partial class MainWindow : Window
     private void RefreshCanvas()
     {
         if (DesignCanvas == null) return;
-        DesignCanvas.Width = _layout.Width;
-        DesignCanvas.Height = _layout.Height;
+        var canvasWidth = PreviewWidth;
+        var canvasHeight = PreviewHeight;
+        DesignCanvas.Width = canvasWidth;
+        DesignCanvas.Height = canvasHeight;
         if (WidgetFrame != null)
         {
-            WidgetFrame.Width = _layout.Width + 4;
-            WidgetFrame.Height = _layout.Height + 4;
+            WidgetFrame.Width = canvasWidth + 4;
+            WidgetFrame.Height = canvasHeight + 4;
         }
         DesignCanvas.Background = CreateBrush(_layout.BackgroundColor, Color.FromRgb(37, 43, 52));
         DesignCanvas.Children.Clear();
@@ -779,7 +786,7 @@ public partial class MainWindow : Window
                         ? CreateBrush(item.Color, Colors.Transparent) : Brushes.Transparent,
                     BorderBrush = CreateBrush(item.Color, Colors.White),
                     BorderThickness = new Thickness(item.Type.Equals("frame", StringComparison.OrdinalIgnoreCase)
-                        ? Math.Clamp(item.StrokeWidth, 0.5, 24) : 0),
+                        ? Math.Clamp(item.StrokeWidth, 0.5, 24) * PreviewDpToDip : 0),
                     Opacity = Math.Clamp(item.Opacity, 0, 1)
                 };
             }
@@ -792,22 +799,24 @@ public partial class MainWindow : Window
                 child = new TextBlock
                 {
                     Text = item.Text,
-                    FontSize = Math.Clamp(item.FontSize, 6, 96),
+                    FontSize = Math.Clamp(Math.Round(item.FontSize), 8, 96) * PreviewDpToDip,
                     FontWeight = string.Equals(item.FontWeight, "Bold", StringComparison.OrdinalIgnoreCase)
                         ? FontWeights.Bold : FontWeights.Normal,
                     Foreground = CreateBrush(item.Color, Colors.White),
                     Opacity = Math.Clamp(item.Opacity, 0, 1),
                     TextAlignment = ParseAlignment(item.Alignment),
-                    Padding = new Thickness(4, 2, 4, 2),
-                    Width = Math.Max(40, _layout.Width - item.X * _layout.Width - 3),
-                    MaxWidth = Math.Max(40, _layout.Width - item.X * _layout.Width - 3)
+                    Padding = new Thickness(0),
+                    TextWrapping = TextWrapping.NoWrap,
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    Width = Math.Max(1, canvasWidth - item.X * canvasWidth - 3 * PreviewDpToDip),
+                    MaxWidth = Math.Max(1, canvasWidth - item.X * canvasWidth - 3 * PreviewDpToDip)
                 };
             }
 
             var visual = new Border
             {
-                Width = isShape || isVisual || isImage ? Math.Max(8, item.Width * _layout.Width) : double.NaN,
-                Height = isShape || isVisual || isImage ? Math.Max(8, item.Height * _layout.Height) : double.NaN,
+                Width = isShape || isVisual || isImage ? Math.Max(1, item.Width * canvasWidth) : double.NaN,
+                Height = isShape || isVisual || isImage ? Math.Max(1, item.Height * canvasHeight) : double.NaN,
                 Child = child,
                 BorderBrush = item == _selected ? Brushes.DeepSkyBlue : Brushes.Transparent,
                 BorderThickness = new Thickness(item == _selected ? 1.5 : 0),
@@ -816,8 +825,8 @@ public partial class MainWindow : Window
                 Tag = item
             };
             visual.MouseLeftButtonDown += Element_MouseLeftButtonDown;
-            Canvas.SetLeft(visual, item.X * _layout.Width);
-            Canvas.SetTop(visual, item.Y * _layout.Height);
+            Canvas.SetLeft(visual, item.X * canvasWidth);
+            Canvas.SetTop(visual, item.Y * canvasHeight);
             DesignCanvas.Children.Add(visual);
         }
     }
@@ -850,11 +859,11 @@ public partial class MainWindow : Window
 
     private FrameworkElement CreateVisualPreview(WidgetElement item)
     {
-        var width = Math.Max(8, item.Width * _layout.Width);
-        var height = Math.Max(8, item.Height * _layout.Height);
+        var width = Math.Max(1, item.Width * PreviewWidth);
+        var height = Math.Max(1, item.Height * PreviewHeight);
         var host = new Grid { Width = width, Height = height, ClipToBounds = true };
         var brush = CreateBrush(item.Color, Colors.DeepSkyBlue);
-        var stroke = Math.Clamp(item.StrokeWidth, 1, 24);
+        var stroke = Math.Clamp(item.StrokeWidth, 0.5, 24) * PreviewDpToDip;
         var fraction = 0.5;
         if (double.TryParse(item.Text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
             && double.IsFinite(value) && item.MaxValue > item.MinValue)
@@ -933,11 +942,11 @@ public partial class MainWindow : Window
             {
                 Text = item.Text,
                 Foreground = brush,
-                FontSize = Math.Clamp(item.FontSize, 8, 24),
+                FontSize = Math.Clamp(Math.Round(item.FontSize), 8, 32) * PreviewDpToDip,
                 FontWeight = FontWeights.Bold,
                 HorizontalAlignment = HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Top,
-                Margin = new Thickness(2)
+                Margin = new Thickness(2 * PreviewDpToDip)
             });
         }
         else if (item.ShowValue && !item.Type.Equals("sparkline", StringComparison.OrdinalIgnoreCase))
@@ -946,7 +955,7 @@ public partial class MainWindow : Window
             {
                 Text = item.Text,
                 Foreground = brush,
-                FontSize = Math.Clamp(item.FontSize, 8, 28),
+                FontSize = Math.Clamp(Math.Round(item.FontSize), 8, 48) * PreviewDpToDip,
                 FontWeight = FontWeights.Bold,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center
@@ -958,7 +967,7 @@ public partial class MainWindow : Window
     private static PointCollection BuildArcPoints(double width, double height, double sweep, double fraction)
     {
         var points = new PointCollection();
-        var inset = 12.0;
+        var inset = 12.0 * PreviewDpToDip;
         var radiusX = Math.Max(1, width / 2 - inset);
         var radiusY = Math.Max(1, height / 2 - inset);
         var cx = width / 2;
@@ -991,8 +1000,8 @@ public partial class MainWindow : Window
         // whenever selection changes and the preview is redrawn.
         var pointer = e.GetPosition(DesignCanvas);
         _dragOffset = new Point(
-            pointer.X - item.X * _layout.Width,
-            pointer.Y - item.Y * _layout.Height);
+            pointer.X - item.X * PreviewWidth,
+            pointer.Y - item.Y * PreviewHeight);
         _dragging = true;
         DesignCanvas.CaptureMouse();
         e.Handled = true;
@@ -1003,8 +1012,8 @@ public partial class MainWindow : Window
         if (!_dragging || e.LeftButton != MouseButtonState.Pressed || _selected == null) return;
 
         var point = e.GetPosition(DesignCanvas);
-        _selected.X = Math.Clamp((point.X - _dragOffset.X) / Math.Max(1, _layout.Width), 0, 0.98);
-        _selected.Y = Math.Clamp((point.Y - _dragOffset.Y) / Math.Max(1, _layout.Height), 0, 0.98);
+        _selected.X = Math.Clamp((point.X - _dragOffset.X) / Math.Max(1, PreviewWidth), 0, 0.98);
+        _selected.Y = Math.Clamp((point.Y - _dragOffset.Y) / Math.Max(1, PreviewHeight), 0, 0.98);
 
         var activeBorder = DesignCanvas.Children.OfType<Border>()
             .FirstOrDefault(candidate => ReferenceEquals(candidate.Tag, _selected));
