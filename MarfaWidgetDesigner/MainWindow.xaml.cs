@@ -874,7 +874,7 @@ public partial class MainWindow : Window
             var sweep = Math.Clamp(item.SweepAngle, 90, 360);
             host.Children.Add(new Polyline
             {
-                Points = BuildArcPoints(width, height, sweep, 1),
+                Points = BuildArcPoints(width, height, sweep, 1, stroke / 2),
                 Stroke = brush,
                 StrokeThickness = stroke,
                 StrokeStartLineCap = PenLineCap.Round,
@@ -883,7 +883,7 @@ public partial class MainWindow : Window
             });
             host.Children.Add(new Polyline
             {
-                Points = BuildArcPoints(width, height, sweep, fraction),
+                Points = BuildArcPoints(width, height, sweep, fraction, stroke / 2),
                 Stroke = brush,
                 StrokeThickness = stroke,
                 StrokeStartLineCap = PenLineCap.Round,
@@ -964,10 +964,9 @@ public partial class MainWindow : Window
         return host;
     }
 
-    private static PointCollection BuildArcPoints(double width, double height, double sweep, double fraction)
+    private static PointCollection BuildArcPoints(double width, double height, double sweep, double fraction, double inset)
     {
         var points = new PointCollection();
-        var inset = 12.0 * PreviewDpToDip;
         var radiusX = Math.Max(1, width / 2 - inset);
         var radiusY = Math.Max(1, height / 2 - inset);
         var cx = width / 2;
