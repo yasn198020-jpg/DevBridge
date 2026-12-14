@@ -29,7 +29,7 @@
                     </Expander>
                     <Expander Header="РИСОВАНИЕ" IsExpanded="False" ExpandDirection="Down" Background="#303844" Foreground="#91B9F5" Padding="6,3" Margin="0,0,8,0">
                         <StackPanel Orientation="Horizontal">
-                            <Button Content="Обычный текст" Click="AddLabel_Click" ToolTip="Добавить свободный текстовый элемент на макет"/>
+                            <Button Content="Текст" Click="AddLabel_Click"/>
                             <Button Content="Цветная область" Click="AddRectangle_Click"/>
                             <Button Content="Рамка" Click="AddFrame_Click"/>
                             <Button Content="Дуга" Click="AddArcGauge_Click"/>
