@@ -896,12 +896,12 @@ public partial class MainWindow : Window
             host.Children.Add(new Border
             {
                 Background = new SolidColorBrush(Color.FromArgb(55, 180, 190, 205)),
-                CornerRadius = new CornerRadius(Math.Min(width, height) * 0.2)
+                CornerRadius = new CornerRadius(Math.Min(width, height) * 0.18)
             });
             var fill = new Border
             {
                 Background = brush,
-                CornerRadius = new CornerRadius(Math.Min(width, height) * 0.2),
+                CornerRadius = new CornerRadius(Math.Min(width, height) * 0.18),
                 HorizontalAlignment = item.Direction.Equals("vertical", StringComparison.OrdinalIgnoreCase)
                     ? HorizontalAlignment.Stretch : HorizontalAlignment.Left,
                 VerticalAlignment = item.Direction.Equals("vertical", StringComparison.OrdinalIgnoreCase)
@@ -916,11 +916,14 @@ public partial class MainWindow : Window
         {
             var points = new PointCollection();
             const int count = 24;
+            var plotPadding = stroke;
+            var plotWidth = Math.Max(1, width - 2 * plotPadding);
+            var plotHeight = Math.Max(1, height - 2 * plotPadding);
             for (var index = 0; index < count; index++)
             {
-                var x = width * index / (count - 1.0);
+                var x = plotPadding + plotWidth * index / (count - 1.0);
                 var wave = 0.5 + 0.32 * Math.Sin(index * 0.48) + 0.12 * Math.Sin(index * 1.13);
-                var y = height * (0.9 - Math.Clamp(wave, 0.05, 0.95) * 0.75);
+                var y = plotPadding + plotHeight * (1.0 - Math.Clamp(wave, 0.05, 0.95));
                 points.Add(new Point(x, y));
             }
             host.Children.Add(new Polyline
@@ -944,9 +947,9 @@ public partial class MainWindow : Window
                 Foreground = brush,
                 FontSize = Math.Clamp(Math.Round(item.FontSize), 8, 32) * PreviewDpToDip,
                 FontWeight = FontWeights.Bold,
-                HorizontalAlignment = HorizontalAlignment.Right,
+                HorizontalAlignment = HorizontalAlignment.Left,
                 VerticalAlignment = VerticalAlignment.Top,
-                Margin = new Thickness(2 * PreviewDpToDip)
+                Margin = new Thickness(stroke)
             });
         }
         else if (item.ShowValue && !item.Type.Equals("sparkline", StringComparison.OrdinalIgnoreCase))
