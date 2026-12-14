@@ -1019,8 +1019,8 @@ public partial class MainWindow : Window
             .FirstOrDefault(candidate => ReferenceEquals(candidate.Tag, _selected));
         if (activeBorder != null)
         {
-            Canvas.SetLeft(activeBorder, _selected.X * _layout.Width);
-            Canvas.SetTop(activeBorder, _selected.Y * _layout.Height);
+            Canvas.SetLeft(activeBorder, _selected.X * PreviewWidth);
+            Canvas.SetTop(activeBorder, _selected.Y * PreviewHeight);
         }
         UpdatePositionFields();
     }
