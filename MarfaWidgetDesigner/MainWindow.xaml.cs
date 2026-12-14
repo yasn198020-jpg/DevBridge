@@ -67,6 +67,8 @@ public partial class MainWindow : Window
         try
         {
             _layout = await LayoutFileService.LoadAsync(dialog.FileName);
+            foreach (var sparkline in _layout.Elements.Where(element => element.Type.Equals("sparkline", StringComparison.OrdinalIgnoreCase)))
+                sparkline.ShowValue = false;
             _currentFile = dialog.FileName;
             _selected = null;
             ElementsList.ItemsSource = _layout.Elements;
@@ -209,6 +211,7 @@ public partial class MainWindow : Window
         _selected.Width = 0.82;
         _selected.Height = 0.25;
         _selected.HistoryPeriodMs = 86_400_000;
+        _selected.ShowValue = false;
         UpdateInspector();
         RefreshCanvas();
     }
@@ -557,7 +560,7 @@ public partial class MainWindow : Window
         _selected.Direction = DirectionBox.Text.Equals("vertical", StringComparison.OrdinalIgnoreCase)
             ? "vertical" : "horizontal";
         if (bool.TryParse(ShowValueBox.Text, out var showValue))
-            _selected.ShowValue = showValue;
+            _selected.ShowValue = _selected.Type.Equals("sparkline", StringComparison.OrdinalIgnoreCase) ? false : showValue;
         RefreshCanvas();
     }
 
@@ -745,7 +748,9 @@ public partial class MainWindow : Window
         SweepAngleBox.Text = item?.SweepAngle.ToString(CultureInfo.InvariantCulture) ?? "220";
         HistoryPeriodBox.Text = item?.HistoryPeriodMs.ToString(CultureInfo.InvariantCulture) ?? "3600000";
         DirectionBox.Text = item?.Direction ?? "horizontal";
-        ShowValueBox.Text = item?.ShowValue.ToString().ToLowerInvariant() ?? "true";
+        var isSparkline = item?.Type.Equals("sparkline", StringComparison.OrdinalIgnoreCase) == true;
+        ShowValueBox.Text = isSparkline ? "false" : item?.ShowValue.ToString().ToLowerInvariant() ?? "true";
+        ShowValueBox.IsEnabled = item != null && !isSparkline;
         IsVisibleCheckBox.IsChecked = item?.IsVisible ?? false;
         FilledCheckBox.IsChecked = item?.Filled ?? false;
         IsVisibleCheckBox.IsEnabled = item != null;
@@ -972,21 +977,7 @@ public partial class MainWindow : Window
             });
         }
 
-        if (item.ShowValue && item.Type.Equals("sparkline", StringComparison.OrdinalIgnoreCase))
-        {
-            // Sparkline labels are drawn in the top-right corner to leave the line visible.
-            host.Children.Add(new TextBlock
-            {
-                Text = item.Text,
-                Foreground = brush,
-                FontSize = Math.Clamp(Math.Round(item.FontSize), 8, 32) * PreviewDpToDip,
-                FontWeight = FontWeights.Bold,
-                HorizontalAlignment = HorizontalAlignment.Left,
-                VerticalAlignment = VerticalAlignment.Top,
-                Margin = new Thickness(stroke)
-            });
-        }
-        else if (item.ShowValue && !item.Type.Equals("sparkline", StringComparison.OrdinalIgnoreCase))
+        if (item.ShowValue && !item.Type.Equals("sparkline", StringComparison.OrdinalIgnoreCase))
         {
             host.Children.Add(new TextBlock
             {
