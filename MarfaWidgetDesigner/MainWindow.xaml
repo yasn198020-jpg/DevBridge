@@ -118,6 +118,7 @@
                         <TextBlock Text="Тип / имя"/>
                         <TextBox x:Name="TypeBox" IsReadOnly="True"/>
                         <Button x:Name="ChooseImageButton" Content="Выбрать / заменить изображение…" Click="ChooseImage_Click" IsEnabled="False" Margin="0,4"/>
+                        <Button x:Name="RemoveImageBackgroundButton" Content="Удалить однотонный фон…" Click="RemoveImageBackground_Click" IsEnabled="False" Margin="0,2" Background="#34465E"/>
                         <TextBlock Text="Отображение изображения"/>
                         <ComboBox x:Name="ImageFitComboBox" SelectedValuePath="Tag" SelectionChanged="ImageFit_Changed" IsEnabled="False">
                             <ComboBoxItem Content="Вписать целиком" Tag="contain"/>
