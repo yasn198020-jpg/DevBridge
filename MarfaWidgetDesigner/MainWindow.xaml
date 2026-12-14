@@ -105,113 +105,148 @@
                            Foreground="#8995A5" FontSize="11" Margin="2,10,2,0"/>
             </Grid>
 
-            <Border Grid.Column="2" Background="{StaticResource PanelBrush}" Padding="14">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel>
-                        <TextBlock Text="РАЗМЕР МАКЕТА" FontWeight="Bold" Foreground="#91B9F5" Margin="0,0,0,8"/>
-                        <TextBlock Text="Ширина макета (80–1000 dp)"/>
-                        <Slider x:Name="CanvasWidthSlider" Minimum="80" Maximum="1000" Value="300" ValueChanged="NumericSlider_Changed"/>
-                        <TextBlock Text="Высота макета (60–1000 dp)"/>
-                        <Slider x:Name="CanvasHeightSlider" Minimum="60" Maximum="1000" Value="180" ValueChanged="NumericSlider_Changed"/>
-                        <Separator Margin="0,10"/>
-                        <TextBlock Text="СВОЙСТВА ВЫБРАННОГО ЭЛЕМЕНТА" FontWeight="Bold" Foreground="#91B9F5" Margin="0,0,0,12"/>
-                        <TextBlock Text="Тип / имя"/>
-                        <TextBox x:Name="TypeBox" IsReadOnly="True"/>
-                        <Button x:Name="ChooseImageButton" Content="Выбрать / заменить изображение…" Click="ChooseImage_Click" IsEnabled="False" Margin="0,4"/>
-                        <Button x:Name="RemoveImageBackgroundButton" Content="Удалить однотонный фон…" Click="RemoveImageBackground_Click" IsEnabled="False" Margin="0,2" Background="#34465E"/>
-                        <TextBlock Text="Отображение изображения"/>
-                        <ComboBox x:Name="ImageFitComboBox" SelectedValuePath="Tag" SelectionChanged="ImageFit_Changed" IsEnabled="False">
-                            <ComboBoxItem Content="Вписать целиком" Tag="contain"/>
-                            <ComboBoxItem Content="Заполнить область" Tag="cover"/>
-                            <ComboBoxItem Content="Растянуть" Tag="stretch"/>
-                        </ComboBox>
-                        <TextBlock Text="Текст"/>
-                        <TextBox x:Name="ElementTextBox" TextChanged="ElementProperty_Changed"/>
-                        <TextBlock Text="Размер шрифта (6–96)"/>
-                        <Slider x:Name="FontSizeSlider" Minimum="6" Maximum="96" Value="24" ValueChanged="NumericSlider_Changed"/>
-                        <TextBox x:Name="FontSizeBox" TextChanged="ElementProperty_Changed"/>
-                        <TextBlock Text="Цвет (HEX)"/>
-                        <TextBox x:Name="ColorBox" TextChanged="ElementProperty_Changed"/>
-                        <TextBlock Text="Жирность (Normal / Bold)"/>
-                        <TextBox x:Name="WeightBox" TextChanged="ElementProperty_Changed"/>
-                        <TextBlock Text="Прозрачность (0–1)"/>
-                        <Slider x:Name="OpacitySlider" Minimum="0" Maximum="1" Value="1" TickFrequency="0.05" ValueChanged="NumericSlider_Changed"/>
-                        <TextBox x:Name="OpacityBox" TextChanged="ElementProperty_Changed"/>
-                        <TextBlock Text="Выравнивание (Left / Center / Right)"/>
-                        <TextBox x:Name="AlignmentBox" TextChanged="ElementProperty_Changed"/>
-                        <TextBlock Text="Размер области (ширина / высота, 0–1)"/>
-                        <TextBlock Text="Ширина области (0.02–1)"/>
-                        <Slider x:Name="ElementWidthSlider" Minimum="0.02" Maximum="1" Value="0.35" ValueChanged="NumericSlider_Changed"/>
-                        <TextBox x:Name="ElementWidthBox" TextChanged="ElementProperty_Changed"/>
-                        <TextBlock Text="Высота области (0.02–1)"/>
-                        <Slider x:Name="ElementHeightSlider" Minimum="0.02" Maximum="1" Value="0.22" ValueChanged="NumericSlider_Changed"/>
-                        <TextBox x:Name="ElementHeightBox" TextChanged="ElementProperty_Changed"/>
-                        <TextBlock Text="Толщина линии / шкалы (0.5–24)"/>
-                        <Slider x:Name="StrokeWidthSlider" Minimum="0.5" Maximum="24" Value="2" ValueChanged="NumericSlider_Changed"/>
-                        <TextBox x:Name="StrokeWidthBox" TextChanged="ElementProperty_Changed"/>
-                        <TextBlock Text="Диапазон индикатора: минимум / максимум"/>
-                        <TextBox x:Name="MinValueBox" Text="0" TextChanged="ElementProperty_Changed"/>
-                        <TextBox x:Name="MaxValueBox" Text="100" TextChanged="ElementProperty_Changed"/>
-                        <TextBlock Text="Угол дуги (90–360°)"/>
-                        <TextBox x:Name="SweepAngleBox" Text="220" TextChanged="ElementProperty_Changed"/>
-                        <TextBlock Text="Период миниграфика (мс)"/>
-                        <TextBox x:Name="HistoryPeriodBox" Text="3600000" TextChanged="ElementProperty_Changed"/>
-                        <TextBlock Text="Направление линейной шкалы (horizontal / vertical)"/>
-                        <TextBox x:Name="DirectionBox" Text="horizontal" TextChanged="ElementProperty_Changed"/>
-                        <TextBlock Text="Показывать текущее значение (true / false)"/>
-                        <TextBox x:Name="ShowValueBox" Text="true" TextChanged="ElementProperty_Changed"/>
-                        <CheckBox x:Name="IsVisibleCheckBox" Content="Элемент видимый"
-                                  Checked="ElementToggle_Changed" Unchecked="ElementToggle_Changed" Margin="0,6"/>
-                        <CheckBox x:Name="FilledCheckBox" Content="Закрашивать внутреннюю область рамки"
-                                  Checked="ElementToggle_Changed" Unchecked="ElementToggle_Changed" Margin="0,4"/>
-                        <TextBlock Text="Положение X / Y" Margin="0,8,0,0"/>
-                        <TextBlock Text="Положение X (0–1)"/>
-                        <Slider x:Name="XSlider" Minimum="0" Maximum="1" Value="0.08" ValueChanged="NumericSlider_Changed"/>
-                        <TextBox x:Name="XBox" TextChanged="ElementProperty_Changed"/>
-                        <TextBlock Text="Положение Y (0–1)"/>
-                        <Slider x:Name="YSlider" Minimum="0" Maximum="1" Value="0.35" ValueChanged="NumericSlider_Changed"/>
-                        <TextBox x:Name="YBox" TextChanged="ElementProperty_Changed"/>
-                        <Button Content="Применить свойства" Click="ApplyProperties_Click" Background="#285FAE" Margin="0,8,0,0"/>
-                        <StackPanel Orientation="Horizontal">
-                            <Button Content="На передний план" Click="BringForward_Click"/>
-                            <Button Content="На задний план" Click="SendBackward_Click"/>
-                        </StackPanel>
-                        <Separator Margin="0,16"/>
-                        <TextBlock Text="РИСОВАНИЕ · ФОН ВИДЖЕТА" FontWeight="Bold" Foreground="#91B9F5"/>
-                        <TextBlock Text="HEX (#AARRGGBB или #RRGGBB)"/>
-                        <TextBox x:Name="BackgroundBox" Text="#00000000"/>
-                        <TextBlock Text="Прозрачность фона" Margin="0,5,0,0"/>
-                        <Slider x:Name="BackgroundOpacitySlider" Minimum="0" Maximum="1" Value="0"
-                                TickFrequency="0.05" IsSnapToTickEnabled="False"
-                                ValueChanged="BackgroundOpacity_Changed"/>
-                        <TextBlock x:Name="BackgroundOpacityValue" Text="0.00" Foreground="#AAB5C4" HorizontalAlignment="Right"/>
-                        <WrapPanel Margin="0,4,0,2">
-                            <Button Content="Прозрачный" Click="BackgroundTransparent_Click"/>
-                            <Button Content="Тёмный" Click="BackgroundDark_Click"/>
-                            <Button Content="Синий" Click="BackgroundBlue_Click"/>
-                            <Button Content="Зелёный" Click="BackgroundGreen_Click"/>
-                            <Button Content="Красный" Click="BackgroundRed_Click"/>
-                        </WrapPanel>
-                        <Button Content="Применить фон" Click="ApplyBackground_Click" Background="#285FAE"/>
-                        <Separator Margin="0,14"/>
-                        <TextBlock Text="ЗНАЧЕНИЯ · ЦВЕТОВЫЕ ПРАВИЛА" FontWeight="Bold" Foreground="#91B9F5"/>
-                        <TextBlock Text="Ниже первого порога (HEX)"/>
-                        <TextBox x:Name="BelowValueColorBox" Text="#FF1976D2"/>
-                        <TextBlock Text="Порог 1 (-1000…1000)"/>
-                        <Slider x:Name="Threshold1Slider" Minimum="-1000" Maximum="1000" Value="18" ValueChanged="NumericSlider_Changed"/>
-                        <TextBox x:Name="Threshold1Box" Text="18" TextChanged="ThresholdBox_Changed"/>
-                        <TextBlock Text="Цвет от порога 1 (HEX)"/>
-                        <TextBox x:Name="Threshold1ColorBox" Text="#FF2E7D32"/>
-                        <TextBlock Text="Порог 2 (-1000…1000)"/>
-                        <Slider x:Name="Threshold2Slider" Minimum="-1000" Maximum="1000" Value="25" ValueChanged="NumericSlider_Changed"/>
-                        <TextBox x:Name="Threshold2Box" Text="25" TextChanged="ThresholdBox_Changed"/>
-                        <TextBlock Text="Цвет от порога 2 (HEX)"/>
-                        <TextBox x:Name="Threshold2ColorBox" Text="#FFD32F2F"/>
-                        <Button Content="Применить цветовые правила" Click="ApplyColorRules_Click" Background="#285FAE"/>
-                        <TextBlock Text="Цвет цифр значения будет меняться автоматически по текущему показанию датчика. Цвета и пороги сохраняются в проекте и экспортируются на Android."
-                                   TextWrapping="Wrap" Foreground="#8995A5" FontSize="11" Margin="0,12,0,0"/>
-                    </StackPanel>
-                </ScrollViewer>
+            <Border Grid.Column="2" Background="{StaticResource PanelBrush}" Padding="10">
+                <TabControl Background="#20262F" BorderBrush="#414A57" Foreground="{StaticResource TextBrush}">
+                    <TabItem Header="Макет">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8">
+                            <StackPanel>
+                                <TextBlock Text="РАЗМЕР МАКЕТА" FontWeight="Bold" Foreground="#91B9F5" Margin="0,0,0,8"/>
+                                <TextBlock Text="Ширина макета (80–1000 dp)"/>
+                                <Slider x:Name="CanvasWidthSlider" Minimum="80" Maximum="1000" Value="300" ValueChanged="NumericSlider_Changed"/>
+                                <TextBlock Text="Высота макета (60–1000 dp)"/>
+                                <Slider x:Name="CanvasHeightSlider" Minimum="60" Maximum="1000" Value="180" ValueChanged="NumericSlider_Changed"/>
+                                <Separator Margin="0,10"/>
+                                <TextBlock Text="ФОН ВИДЖЕТА" FontWeight="Bold" Foreground="#91B9F5"/>
+                                <TextBlock Text="HEX (#AARRGGBB или #RRGGBB)"/>
+                                <TextBox x:Name="BackgroundBox" Text="#00000000"/>
+                                <TextBlock Text="Прозрачность фона" Margin="0,5,0,0"/>
+                                <Slider x:Name="BackgroundOpacitySlider" Minimum="0" Maximum="1" Value="0"
+                                        TickFrequency="0.05" IsSnapToTickEnabled="False"
+                                        ValueChanged="BackgroundOpacity_Changed"/>
+                                <TextBlock x:Name="BackgroundOpacityValue" Text="0.00" Foreground="#AAB5C4" HorizontalAlignment="Right"/>
+                                <WrapPanel Margin="0,4,0,2">
+                                    <Button Content="Прозрачный" Click="BackgroundTransparent_Click"/>
+                                    <Button Content="Тёмный" Click="BackgroundDark_Click"/>
+                                    <Button Content="Синий" Click="BackgroundBlue_Click"/>
+                                    <Button Content="Зелёный" Click="BackgroundGreen_Click"/>
+                                    <Button Content="Красный" Click="BackgroundRed_Click"/>
+                                </WrapPanel>
+                                <Button Content="Применить фон" Click="ApplyBackground_Click" Background="#285FAE"/>
+                                <Separator Margin="0,14"/>
+                                <TextBlock Text="ЦВЕТОВЫЕ ПРАВИЛА" FontWeight="Bold" Foreground="#91B9F5"/>
+                                <TextBlock Text="Ниже первого порога (HEX)"/>
+                                <TextBox x:Name="BelowValueColorBox" Text="#FF1976D2"/>
+                                <TextBlock Text="Порог 1 (-1000…1000)"/>
+                                <Slider x:Name="Threshold1Slider" Minimum="-1000" Maximum="1000" Value="18" ValueChanged="NumericSlider_Changed"/>
+                                <TextBox x:Name="Threshold1Box" Text="18" TextChanged="ThresholdBox_Changed"/>
+                                <TextBlock Text="Цвет от порога 1 (HEX)"/>
+                                <TextBox x:Name="Threshold1ColorBox" Text="#FF2E7D32"/>
+                                <TextBlock Text="Порог 2 (-1000…1000)"/>
+                                <Slider x:Name="Threshold2Slider" Minimum="-1000" Maximum="1000" Value="25" ValueChanged="NumericSlider_Changed"/>
+                                <TextBox x:Name="Threshold2Box" Text="25" TextChanged="ThresholdBox_Changed"/>
+                                <TextBlock Text="Цвет от порога 2 (HEX)"/>
+                                <TextBox x:Name="Threshold2ColorBox" Text="#FFD32F2F"/>
+                                <Button Content="Применить цветовые правила" Click="ApplyColorRules_Click" Background="#285FAE"/>
+                                <TextBlock Text="Цвет цифр значения меняется автоматически по текущему показанию датчика. Пороги и цвета сохраняются в проекте и экспортируются на Android."
+                                           TextWrapping="Wrap" Foreground="#8995A5" FontSize="11" Margin="0,12,0,0"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem Header="Размещение">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8">
+                            <StackPanel>
+                                <TextBlock Text="РАЗМЕР И ПОЛОЖЕНИЕ" FontWeight="Bold" Foreground="#91B9F5" Margin="0,0,0,8"/>
+                                <TextBlock Text="Ширина области (0.02–1)"/>
+                                <Slider x:Name="ElementWidthSlider" Minimum="0.02" Maximum="1" Value="0.35" ValueChanged="NumericSlider_Changed"/>
+                                <TextBox x:Name="ElementWidthBox" TextChanged="ElementProperty_Changed"/>
+                                <TextBlock Text="Высота области (0.02–1)" Margin="0,8,0,0"/>
+                                <Slider x:Name="ElementHeightSlider" Minimum="0.02" Maximum="1" Value="0.22" ValueChanged="NumericSlider_Changed"/>
+                                <TextBox x:Name="ElementHeightBox" TextChanged="ElementProperty_Changed"/>
+                                <Separator Margin="0,10"/>
+                                <TextBlock Text="Положение X (0–1)"/>
+                                <Slider x:Name="XSlider" Minimum="0" Maximum="1" Value="0.08" ValueChanged="NumericSlider_Changed"/>
+                                <TextBox x:Name="XBox" TextChanged="ElementProperty_Changed"/>
+                                <TextBlock Text="Положение Y (0–1)" Margin="0,8,0,0"/>
+                                <Slider x:Name="YSlider" Minimum="0" Maximum="1" Value="0.35" ValueChanged="NumericSlider_Changed"/>
+                                <TextBox x:Name="YBox" TextChanged="ElementProperty_Changed"/>
+                                <CheckBox x:Name="IsVisibleCheckBox" Content="Элемент видимый" Checked="ElementToggle_Changed" Unchecked="ElementToggle_Changed" Margin="0,10,0,4"/>
+                                <Button Content="Применить свойства" Click="ApplyProperties_Click" Background="#285FAE" Margin="0,8,0,0"/>
+                                <Separator Margin="0,12"/>
+                                <TextBlock Text="ПОРЯДОК СЛОЁВ" FontWeight="Bold" Foreground="#91B9F5"/>
+                                <Button Content="На передний план" Click="BringForward_Click"/>
+                                <Button Content="На задний план" Click="SendBackward_Click"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem Header="Внешний вид">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8">
+                            <StackPanel>
+                                <TextBlock Text="ОФОРМЛЕНИЕ ЭЛЕМЕНТА" FontWeight="Bold" Foreground="#91B9F5" Margin="0,0,0,8"/>
+                                <TextBlock Text="Текст"/>
+                                <TextBox x:Name="ElementTextBox" TextChanged="ElementProperty_Changed"/>
+                                <TextBlock Text="Размер шрифта (6–96)" Margin="0,8,0,0"/>
+                                <Slider x:Name="FontSizeSlider" Minimum="6" Maximum="96" Value="24" ValueChanged="NumericSlider_Changed"/>
+                                <TextBox x:Name="FontSizeBox" TextChanged="ElementProperty_Changed"/>
+                                <TextBlock Text="Цвет (HEX)"/>
+                                <TextBox x:Name="ColorBox" TextChanged="ElementProperty_Changed"/>
+                                <TextBlock Text="Жирность (Normal / Bold)"/>
+                                <TextBox x:Name="WeightBox" TextChanged="ElementProperty_Changed"/>
+                                <TextBlock Text="Прозрачность (0–1)"/>
+                                <Slider x:Name="OpacitySlider" Minimum="0" Maximum="1" Value="1" TickFrequency="0.05" ValueChanged="NumericSlider_Changed"/>
+                                <TextBox x:Name="OpacityBox" TextChanged="ElementProperty_Changed"/>
+                                <TextBlock Text="Выравнивание (Left / Center / Right)"/>
+                                <TextBox x:Name="AlignmentBox" TextChanged="ElementProperty_Changed"/>
+                                <Separator Margin="0,10"/>
+                                <TextBlock Text="ИЗОБРАЖЕНИЕ" FontWeight="Bold" Foreground="#91B9F5"/>
+                                <Button x:Name="ChooseImageButton" Content="Выбрать / заменить изображение…" Click="ChooseImage_Click" IsEnabled="False" Margin="0,4"/>
+                                <Button x:Name="RemoveImageBackgroundButton" Content="Удалить однотонный фон…" Click="RemoveImageBackground_Click" IsEnabled="False" Margin="0,2" Background="#34465E"/>
+                                <TextBlock Text="Отображение изображения"/>
+                                <ComboBox x:Name="ImageFitComboBox" SelectedValuePath="Tag" SelectionChanged="ImageFit_Changed" IsEnabled="False">
+                                    <ComboBoxItem Content="Вписать целиком" Tag="contain"/>
+                                    <ComboBoxItem Content="Заполнить область" Tag="cover"/>
+                                    <ComboBoxItem Content="Растянуть" Tag="stretch"/>
+                                </ComboBox>
+                                <Separator Margin="0,10"/>
+                                <TextBlock Text="ЛИНИИ И РАМКИ" FontWeight="Bold" Foreground="#91B9F5"/>
+                                <TextBlock Text="Толщина линии / шкалы (0.5–24)"/>
+                                <Slider x:Name="StrokeWidthSlider" Minimum="0.5" Maximum="24" Value="2" ValueChanged="NumericSlider_Changed"/>
+                                <TextBox x:Name="StrokeWidthBox" TextChanged="ElementProperty_Changed"/>
+                                <CheckBox x:Name="FilledCheckBox" Content="Закрашивать внутреннюю область рамки" Checked="ElementToggle_Changed" Unchecked="ElementToggle_Changed" Margin="0,8,0,4"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem Header="Данные">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8">
+                            <StackPanel>
+                                <TextBlock Text="ПАРАМЕТРЫ ИНДИКАТОРА" FontWeight="Bold" Foreground="#91B9F5" Margin="0,0,0,8"/>
+                                <TextBlock Text="Диапазон: минимум / максимум"/>
+                                <TextBox x:Name="MinValueBox" Text="0" TextChanged="ElementProperty_Changed"/>
+                                <TextBox x:Name="MaxValueBox" Text="100" TextChanged="ElementProperty_Changed"/>
+                                <TextBlock Text="Угол дуги (90–360°)" Margin="0,8,0,0"/>
+                                <TextBox x:Name="SweepAngleBox" Text="220" TextChanged="ElementProperty_Changed"/>
+                                <TextBlock Text="Период миниграфика (мс)" Margin="0,8,0,0"/>
+                                <TextBox x:Name="HistoryPeriodBox" Text="3600000" TextChanged="ElementProperty_Changed"/>
+                                <TextBlock Text="Направление линейной шкалы (horizontal / vertical)" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                                <TextBox x:Name="DirectionBox" Text="horizontal" TextChanged="ElementProperty_Changed"/>
+                                <CheckBox x:Name="ShowValueBox" Content="Показывать текущее значение" IsThreeState="False" Margin="0,8"/>
+                                <TextBlock Text="Для миниграфика числовое значение не отображается." Foreground="#8995A5" FontSize="11" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem Header="Дополнительно">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8">
+                            <StackPanel>
+                                <TextBlock Text="ВЫБРАННЫЙ ЭЛЕМЕНТ" FontWeight="Bold" Foreground="#91B9F5" Margin="0,0,0,8"/>
+                                <TextBlock Text="Тип элемента"/>
+                                <TextBox x:Name="TypeBox" IsReadOnly="True"/>
+                                <TextBlock Text="Сначала выберите элемент в списке слоёв или на полотне. Здесь собраны дополнительные сведения и действия над выбранным элементом."
+                                           TextWrapping="Wrap" Foreground="#8995A5" FontSize="11" Margin="0,10,0,0"/>
+                                <Button Content="Дублировать элемент" Click="Duplicate_Click" Margin="0,12,0,0"/>
+                                <Button Content="Удалить элемент" Click="Delete_Click" Background="#873B43"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                </TabControl>
             </Border>
         </Grid>
     </DockPanel>
