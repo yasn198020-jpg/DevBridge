@@ -262,6 +262,39 @@ public partial class MainWindow : Window
         }
     }
 
+    private void RemoveImageBackground_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selected == null || !_selected.Type.Equals("image", StringComparison.OrdinalIgnoreCase) ||
+            string.IsNullOrWhiteSpace(_selected.ImageData)) return;
+        try
+        {
+            var bytes = Convert.FromBase64String(_selected.ImageData);
+            using var input = new MemoryStream(bytes);
+            var source = new BitmapImage();
+            source.BeginInit();
+            source.CacheOption = BitmapCacheOption.OnLoad;
+            source.StreamSource = input;
+            source.EndInit();
+            source.Freeze();
+            var dialog = new BackgroundRemovalWindow(source) { Owner = this };
+            if (dialog.ShowDialog() != true || dialog.Result == null) return;
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(dialog.Result));
+            using var output = new MemoryStream();
+            encoder.Save(output);
+            if (output.Length > 1_048_576)
+                throw new InvalidDataException("Обработанное PNG превышает 1 МБ. Уменьшите исходное изображение.");
+            _selected.ImageData = Convert.ToBase64String(output.ToArray());
+            UpdateInspector();
+            RefreshCanvas();
+            StatusText.Text = "Фон удалён; прозрачность сохранена в PNG";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Удаление фона", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
     private static string ReadImageAsBase64(string path)
     {
         var source = File.ReadAllBytes(path);
@@ -719,6 +752,7 @@ public partial class MainWindow : Window
         FilledCheckBox.IsEnabled = item?.Type.Equals("frame", StringComparison.OrdinalIgnoreCase) == true;
         var isImage = item?.Type.Equals("image", StringComparison.OrdinalIgnoreCase) == true;
         ChooseImageButton.IsEnabled = isImage;
+        RemoveImageBackgroundButton.IsEnabled = isImage && !string.IsNullOrWhiteSpace(item?.ImageData);
         ImageFitComboBox.IsEnabled = isImage;
         ImageFitComboBox.SelectedValue = item?.ImageFit ?? "contain";
         if (item != null)
