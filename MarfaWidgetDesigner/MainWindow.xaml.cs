@@ -88,19 +88,30 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void Save_Click(object sender, RoutedEventArgs e)
+    private async void Save_Click(object sender, RoutedEventArgs e) =>
+        await SaveLayoutAsync(chooseNewFile: false);
+
+    private async void SaveAs_Click(object sender, RoutedEventArgs e) =>
+        await SaveLayoutAsync(chooseNewFile: true);
+
+    private async Task SaveLayoutAsync(bool chooseNewFile)
     {
         if (_saving) return;
-        if (string.IsNullOrWhiteSpace(_currentFile))
+
+        var targetFile = _currentFile;
+        if (chooseNewFile || string.IsNullOrWhiteSpace(targetFile))
         {
             var dialog = new SaveFileDialog
             {
                 Filter = "Макет Marfa (*.json)|*.json",
                 DefaultExt = ".json",
-                FileName = "widget-layout.json"
+                AddExtension = true,
+                FileName = !string.IsNullOrWhiteSpace(_currentFile)
+                    ? System.IO.Path.GetFileName(_currentFile)
+                    : "widget-layout.json"
             };
             if (dialog.ShowDialog() != true) return;
-            _currentFile = dialog.FileName;
+            targetFile = dialog.FileName;
         }
 
         try
@@ -111,7 +122,8 @@ public partial class MainWindow : Window
             ValidateColor(BackgroundBox.Text);
             _layout.BackgroundColor = BackgroundBox.Text.Trim();
             ApplyColorRules();
-            await LayoutFileService.SaveAsync(_currentFile, _layout);
+            await LayoutFileService.SaveAsync(targetFile!, _layout);
+            _currentFile = targetFile;
             StatusText.Text = $"Сохранено: {System.IO.Path.GetFileName(_currentFile)}";
         }
         catch (Exception ex)
