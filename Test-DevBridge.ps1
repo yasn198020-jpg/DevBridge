@@ -3,7 +3,7 @@ $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $failed = $false
 
 Write-Host "=== DevBridge static validation ==="
-$psFiles = @("DevBridge.ps1", "Install.ps1", "Install-Autostart.ps1", "Test-DevBridge.ps1")
+$psFiles = @("DevBridge.ps1", "Install.ps1", "Install-Autostart.ps1", "Test-DevBridge.ps1", "Open-MarfaTvControl.ps1")
 foreach ($relative in $psFiles) {
     $path = Join-Path $Root $relative
     if (-not (Test-Path $path)) { continue }
