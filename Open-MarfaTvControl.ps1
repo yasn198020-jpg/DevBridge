@@ -131,12 +131,88 @@ if ($existing.Count -eq 1) {
 $config | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $projectsPath -Encoding UTF8
 Write-Host "Project registered in DevBridge." -ForegroundColor Green
 
-$gradleHome = Join-Path $DevBridgeRoot "Gradle\android-5.1.1"
-if (Test-Path -LiteralPath (Join-Path $gradleHome "bin\gradle.bat")) {
-    $env:GRADLE_HOME = $gradleHome
-    Write-Host "Gradle: $gradleHome"
-} elseif (-not (Get-Command gradle -ErrorAction SilentlyContinue)) {
-    Write-Warning "Gradle was not found in DevBridge\Gradle\android-5.1.1 or PATH. Configure Gradle 9.6+ before building."
+function Test-GradleHome([string]$Path) {
+    if ([string]::IsNullOrWhiteSpace($Path)) { return $false }
+    return (Test-Path -LiteralPath (Join-Path $Path "bin\gradle.bat"))
+}
+
+function Get-GradleVersion([string]$Path) {
+    $match = [regex]::Match((Split-Path -Leaf $Path), '^gradle-(\d+(?:\.\d+)+)
+if ($NoLaunch) {
+    Write-Host "Done. Project downloaded and registered; DevBridge launch skipped." -ForegroundColor Green
+    exit 0
+}
+
+$devBridgeScript = Join-Path $DevBridgeRoot "DevBridge.ps1"
+if (-not (Test-Path -LiteralPath $devBridgeScript)) {
+    throw "DevBridge.ps1 was not found in $DevBridgeRoot"
+}
+
+Write-Host "Starting DevBridge for project '$ProjectName'..." -ForegroundColor Cyan
+$arguments = @(
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    $devBridgeScript,
+    "-Project",
+    $ProjectName
+)
+Start-Process -FilePath "powershell.exe" -ArgumentList $arguments -WorkingDirectory $DevBridgeRoot
+Write-Host "DevBridge started. It will monitor origin/$RepositoryBranch and build the project after new commits." -ForegroundColor Green
+)
+    if (-not $match.Success) { return $null }
+    try { return [version]$match.Groups[1].Value } catch { return $null }
+}
+
+$gradleCandidates = @()
+if (Test-GradleHome $env:GRADLE_HOME) {
+    $gradleCandidates += $env:GRADLE_HOME
+}
+$devBridgeGradle = Join-Path $DevBridgeRoot "Gradle\android-5.1.1"
+if (Test-GradleHome $devBridgeGradle) {
+    $gradleCandidates += $devBridgeGradle
+}
+
+$gradleCommand = Get-Command gradle -ErrorAction SilentlyContinue
+if ($gradleCommand -and $gradleCommand.Source) {
+    $commandHome = Split-Path -Parent (Split-Path -Parent $gradleCommand.Source)
+    if (Test-GradleHome $commandHome) { $gradleCandidates += $commandHome }
+}
+
+$gradleCacheRoots = @()
+if ($env:GRADLE_USER_HOME) {
+    $gradleCacheRoots += (Join-Path $env:GRADLE_USER_HOME "wrapper\dists")
+}
+if ($env:USERPROFILE) {
+    $gradleCacheRoots += (Join-Path $env:USERPROFILE ".gradle\wrapper\dists")
+}
+foreach ($cacheRoot in ($gradleCacheRoots | Select-Object -Unique)) {
+    if (Test-Path -LiteralPath $cacheRoot) {
+        Get-ChildItem -LiteralPath $cacheRoot -Directory -ErrorAction SilentlyContinue |
+            ForEach-Object {
+                Get-ChildItem -LiteralPath $_.FullName -Directory -ErrorAction SilentlyContinue |
+                    ForEach-Object {
+                        if (Test-GradleHome $_.FullName) { $gradleCandidates += $_.FullName }
+                    }
+            }
+    }
+}
+
+$selectedGradle = $null
+foreach ($candidate in ($gradleCandidates | Select-Object -Unique)) {
+    $version = Get-GradleVersion $candidate
+    if ($version -and $version -ge [version]"9.6" -and
+        (-not $selectedGradle -or $version -gt $selectedGradle.Version)) {
+        $selectedGradle = [pscustomobject]@{ Path = $candidate; Version = $version }
+    }
+}
+
+if ($selectedGradle) {
+    $env:GRADLE_HOME = $selectedGradle.Path
+    Write-Host ("Gradle {0}: {1}" -f $selectedGradle.Version, $selectedGradle.Path) -ForegroundColor Green
+} else {
+    Write-Warning "Gradle 9.6 or newer was not found. The build script will not be able to run until Gradle is configured."
 }
 
 if ($NoLaunch) {
