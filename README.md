@@ -19,6 +19,28 @@ DevBridge connects a ChatGPT browser session to local Git checkouts and build sc
 
 The dedicated browser profile is separate from your everyday browser profile, so it does not interfere with an already-running normal Yandex session.
 
+## Open Marfa TV Control in DevBridge
+
+Run `Open-MarfaTvControl.ps1` from the DevBridge folder. It clones the full
+`yasn198020-jpg/Marfa-Extensions` repository to `I:\\tep\\git\\Marfa-Extensions`
+on branch `feature/tv-control-discovery`, registers a separate **Marfa TV Control**
+project in the local `config/projects.json`, and starts DevBridge for that project.
+
+The script does not change branches, delete existing folders, or overwrite a
+non-empty directory. If the repository already exists, it must be clean and on
+the expected branch. To download and run the launcher directly without first
+pulling the DevBridge repository, use:
+
+```powershell
+$script = Join-Path $env:TEMP "Open-MarfaTvControl.ps1"
+Invoke-WebRequest "https://raw.githubusercontent.com/yasn198020-jpg/DevBridge/feature/marfa-widget-designer/Open-MarfaTvControl.ps1" -OutFile $script
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File $script
+```
+
+The repository location can be changed with `-RepositoryPath`; the local
+DevBridge installation can be specified with `-DevBridgeRoot`. Use
+`-NoLaunch` to download/register the project without starting monitoring.
+
 ## Desktop dashboard
 - Run `.\Install-Desktop-Dashboard.ps1` once to create `DevBridge — мониторинг` on the Windows desktop.
 - Open the shortcut to show the live status and recent log. Use **Запустить отслеживание** to start the configured Android 5.1.1 monitor and **Остановить** to request a safe stop.
