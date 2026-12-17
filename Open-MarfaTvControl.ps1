@@ -137,7 +137,56 @@ function Test-GradleHome([string]$Path) {
 }
 
 function Get-GradleVersion([string]$Path) {
-    $match = [regex]::Match((Split-Path -Leaf $Path), '^gradle-(\d+(?:\.\d+)+)
+    $leaf = Split-Path -Leaf $Path
+    $match = [regex]::Match($leaf, '^gradle-(\d+(?:\.\d+)+)$')
+    if (-not $match.Success) { return $null }
+    try { return [version]$match.Groups[1].Value } catch { return $null }
+}
+
+$gradleCandidates = @()
+if (Test-GradleHome $env:GRADLE_HOME) { $gradleCandidates += $env:GRADLE_HOME }
+
+$devBridgeGradle = Join-Path $DevBridgeRoot "Gradle\android-5.1.1"
+if (Test-GradleHome $devBridgeGradle) { $gradleCandidates += $devBridgeGradle }
+
+$gradleCommand = Get-Command gradle -ErrorAction SilentlyContinue
+if ($gradleCommand -and $gradleCommand.Source) {
+    $commandHome = Split-Path -Parent (Split-Path -Parent $gradleCommand.Source)
+    if (Test-GradleHome $commandHome) { $gradleCandidates += $commandHome }
+}
+
+$gradleCacheRoots = @()
+if ($env:GRADLE_USER_HOME) { $gradleCacheRoots += (Join-Path $env:GRADLE_USER_HOME "wrapper\dists") }
+if ($env:USERPROFILE) { $gradleCacheRoots += (Join-Path $env:USERPROFILE ".gradle\wrapper\dists") }
+
+foreach ($cacheRoot in ($gradleCacheRoots | Select-Object -Unique)) {
+    if (Test-Path -LiteralPath $cacheRoot) {
+        Get-ChildItem -LiteralPath $cacheRoot -Directory -ErrorAction SilentlyContinue |
+            ForEach-Object {
+                Get-ChildItem -LiteralPath $_.FullName -Directory -ErrorAction SilentlyContinue |
+                    ForEach-Object {
+                        if (Test-GradleHome $_.FullName) { $gradleCandidates += $_.FullName }
+                    }
+            }
+    }
+}
+
+$selectedGradle = $null
+foreach ($candidate in ($gradleCandidates | Select-Object -Unique)) {
+    $version = Get-GradleVersion $candidate
+    if ($version -and $version -ge [version]"9.6" -and
+        (-not $selectedGradle -or $version -gt $selectedGradle.Version)) {
+        $selectedGradle = [pscustomobject]@{ Path = $candidate; Version = $version }
+    }
+}
+
+if ($selectedGradle) {
+    $env:GRADLE_HOME = $selectedGradle.Path
+    Write-Host ("Gradle {0}: {1}" -f $selectedGradle.Version, $selectedGradle.Path) -ForegroundColor Green
+} else {
+    Write-Warning "Gradle 9.6 or newer was not found. Configure Gradle before building."
+}
+
 if ($NoLaunch) {
     Write-Host "Done. Project downloaded and registered; DevBridge launch skipped." -ForegroundColor Green
     exit 0
