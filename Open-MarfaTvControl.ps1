@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
     [string]$RepositoryPath = "I:\tep\git\Marfa-Extensions",
+    [string]$DevBridgeRoot = "",
     [switch]$NoLaunch
 )
 
@@ -9,7 +10,17 @@ $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 try { [Console]::OutputEncoding = $Utf8NoBom } catch {}
 $OutputEncoding = $Utf8NoBom
 
-$DevBridgeRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+$ScriptDirectory = Split-Path -Parent $MyInvocation.MyCommand.Path
+if (-not $DevBridgeRoot) {
+    if (Test-Path -LiteralPath (Join-Path $ScriptDirectory "DevBridge.ps1")) {
+        $DevBridgeRoot = $ScriptDirectory
+    } elseif (Test-Path -LiteralPath "C:\tep\git\DevBridge\DevBridge.ps1") {
+        $DevBridgeRoot = "C:\tep\git\DevBridge"
+    } else {
+        throw "Не найден DevBridge.ps1. Укажи каталог параметром -DevBridgeRoot."
+    }
+}
+$DevBridgeRoot = [IO.Path]::GetFullPath($DevBridgeRoot)
 $RepositoryUrl = "https://github.com/yasn198020-jpg/Marfa-Extensions.git"
 $RepositoryBranch = "feature/tv-control-discovery"
 $ProjectName = "Marfa TV Control"
