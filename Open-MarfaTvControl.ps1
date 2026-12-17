@@ -62,7 +62,11 @@ if (-not (Test-Path -LiteralPath (Join-Path $RepositoryPath ".git"))) {
     if ($LASTEXITCODE -ne 0) { throw "Не удалось клонировать Marfa-Extensions." }
 } else {
     $origin = (Invoke-Git $RepositoryPath @("remote", "get-url", "origin") | Select-Object -First 1).Trim()
-    if ($origin.TrimEnd("/") -replace "\.git$","" -ne $RepositoryUrl.TrimEnd("/") -replace "\.git$","") {
+    $normalizedOrigin = $origin.TrimEnd("/")
+    $normalizedExpected = $RepositoryUrl.TrimEnd("/")
+    if ($normalizedOrigin.EndsWith(".git")) { $normalizedOrigin = $normalizedOrigin.Substring(0, $normalizedOrigin.Length - 4) }
+    if ($normalizedExpected.EndsWith(".git")) { $normalizedExpected = $normalizedExpected.Substring(0, $normalizedExpected.Length - 4) }
+    if ($normalizedOrigin -ne $normalizedExpected) {
         throw "В каталоге уже другой Git-репозиторий: $origin. Ничего не переключал."
     }
     $currentBranch = (Invoke-Git $RepositoryPath @("branch", "--show-current") | Select-Object -First 1).Trim()
