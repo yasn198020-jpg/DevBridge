@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [string]$RepositoryPath = "I:\tep\git\Marfa-Extensions",
     [string]$DevBridgeRoot = "",
