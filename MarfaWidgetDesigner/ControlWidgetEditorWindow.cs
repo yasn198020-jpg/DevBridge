@@ -29,6 +29,10 @@ public sealed class ControlWidgetEditorWindow : Window
     private readonly TextBox _textSize = Field("19");
     private readonly TextBox _onImage = Field("");
     private readonly TextBox _offImage = Field("");
+    private readonly TextBox _imageWidth = Field("120");
+    private readonly TextBox _imageHeight = Field("72");
+    private readonly TextBox _imageX = Field("20");
+    private readonly TextBox _imageY = Field("0");
     private readonly TextBlock _previewLabel = new();
     private readonly Border _preview = new();
     private readonly System.Windows.Controls.Image _previewImage = new() { Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -99,6 +103,14 @@ public sealed class ControlWidgetEditorWindow : Window
         AddSection(form, "Изображения состояний (необязательно)");
         AddImagePicker(form, "Изображение ВКЛ", _onImage);
         AddImagePicker(form, isToggle ? "Изображение ВЫКЛ" : "Изображение кнопки", _offImage);
+        AddSection(form, "Размер и положение изображения (dp)");
+        var imageLayout = new Grid();
+        for (var i = 0; i < 4; i++) imageLayout.ColumnDefinitions.Add(new ColumnDefinition());
+        AddImageLayoutField(imageLayout, 0, "Ширина", _imageWidth);
+        AddImageLayoutField(imageLayout, 1, "Высота", _imageHeight);
+        AddImageLayoutField(imageLayout, 2, "Позиция X", _imageX);
+        AddImageLayoutField(imageLayout, 3, "Позиция Y", _imageY);
+        form.Children.Add(imageLayout);
 
         var save = new Button
         {
@@ -130,7 +142,9 @@ public sealed class ControlWidgetEditorWindow : Window
         _preview.HorizontalAlignment = HorizontalAlignment.Center;
         _preview.VerticalAlignment = VerticalAlignment.Center;
         var previewContent = new Grid();
-        previewContent.Children.Add(_previewImage);
+        var imageCanvas = new Canvas { ClipToBounds = true };
+        imageCanvas.Children.Add(_previewImage);
+        previewContent.Children.Add(imageCanvas);
         _previewLabel.VerticalAlignment = VerticalAlignment.Bottom;
         _previewLabel.HorizontalAlignment = HorizontalAlignment.Stretch;
         _previewLabel.Background = new SolidColorBrush(Color.FromArgb(150, 0, 0, 0));
@@ -166,7 +180,7 @@ public sealed class ControlWidgetEditorWindow : Window
         root.Children.Add(previewPanel);
 
         Content = root;
-        foreach (var box in new[] { _onLabel, _offLabel, _onColor, _offColor, _onTextColor, _offTextColor, _textSize, _onImage, _offImage })
+        foreach (var box in new[] { _onLabel, _offLabel, _onColor, _offColor, _onTextColor, _offTextColor, _textSize, _onImage, _offImage, _imageWidth, _imageHeight, _imageX, _imageY })
             box.TextChanged += (_, _) => UpdatePreview();
         UpdatePreview();
     }
@@ -203,6 +217,16 @@ public sealed class ControlWidgetEditorWindow : Window
         row.Children.Add(browse);
         parent.Children.Add(Label(title));
         parent.Children.Add(row);
+    }
+
+    private void AddImageLayoutField(Grid grid, int column, string title, TextBox input)
+    {
+        var panel = new StackPanel { Margin = new Thickness(column == 0 ? 0 : 6, 0, 6, 0) };
+        panel.Children.Add(Label(title));
+        input.Margin = new Thickness(0, 3, 0, 8);
+        panel.Children.Add(input);
+        Grid.SetColumn(panel, column);
+        grid.Children.Add(panel);
     }
 
     private void AddField(Panel parent, string title, TextBox input)
@@ -247,9 +271,25 @@ public sealed class ControlWidgetEditorWindow : Window
             active ? "#FF2E7D32" : "#FF245B91");
         _previewLabel.Foreground = BrushOrDefault(active ? _onTextColor.Text : _offTextColor.Text, "#FFFFFFFF");
         _previewImage.Source = LoadPreviewImage(active ? _onImage.Text : _offImage.Text);
+        var widgetWidth = ReadPositive(_width.Text, 160);
+        var widgetHeight = ReadPositive(_height.Text, 72);
+        var imageWidth = ReadPositive(_imageWidth.Text, 120);
+        var imageHeight = ReadPositive(_imageHeight.Text, 72);
+        var scaleX = _preview.Width / widgetWidth;
+        var scaleY = _preview.Height / widgetHeight;
+        _previewImage.Width = Math.Max(1, imageWidth * scaleX);
+        _previewImage.Height = Math.Max(1, imageHeight * scaleY);
+        Canvas.SetLeft(_previewImage, ReadNonNegative(_imageX.Text) * scaleX);
+        Canvas.SetTop(_previewImage, ReadNonNegative(_imageY.Text) * scaleY);
         if (int.TryParse(_textSize.Text, out var size))
             _previewLabel.FontSize = Math.Clamp(size, 10, 48);
     }
+
+    private static int ReadPositive(string value, int fallback) =>
+        int.TryParse(value, out var parsed) && parsed > 0 ? parsed : fallback;
+
+    private static int ReadNonNegative(string value) =>
+        int.TryParse(value, out var parsed) && parsed >= 0 ? parsed : 0;
 
     private static BitmapImage? LoadPreviewImage(string path)
     {
@@ -279,7 +319,11 @@ public sealed class ControlWidgetEditorWindow : Window
     private void Save_Click(object sender, RoutedEventArgs e)
     {
         if (!int.TryParse(_width.Text, out var width) || width < 1 ||
-            !int.TryParse(_height.Text, out var height) || height < 1)
+            !int.TryParse(_height.Text, out var height) || height < 1 ||
+            !int.TryParse(_imageWidth.Text, out var imageWidth) || imageWidth < 1 ||
+            !int.TryParse(_imageHeight.Text, out var imageHeight) || imageHeight < 1 ||
+            !int.TryParse(_imageX.Text, out var imageX) || imageX < 0 ||
+            !int.TryParse(_imageY.Text, out var imageY) || imageY < 0)
         {
             MessageBox.Show(this, "Ширина и высота должны быть положительными числами в dp.", "Проверьте размер",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -317,6 +361,10 @@ public sealed class ControlWidgetEditorWindow : Window
             OnTextColor = _onTextColor.Text.Trim(),
             OffTextColor = _offTextColor.Text.Trim(),
             TextSize = size,
+            ImageWidthDp = imageWidth,
+            ImageHeightDp = imageHeight,
+            ImageXDp = imageX,
+            ImageYDp = imageY,
             OnImageData = ReadImageDataUri(_onImage.Text),
             OffImageData = ReadImageDataUri(_offImage.Text)
         };
@@ -364,6 +412,10 @@ public sealed class ControlWidgetEditorWindow : Window
         public string OnTextColor { get; set; } = "";
         public string OffTextColor { get; set; } = "";
         public int TextSize { get; set; }
+        public int ImageWidthDp { get; set; }
+        public int ImageHeightDp { get; set; }
+        public int ImageXDp { get; set; }
+        public int ImageYDp { get; set; }
         public string? OnImageData { get; set; }
         public string? OffImageData { get; set; }
     }
