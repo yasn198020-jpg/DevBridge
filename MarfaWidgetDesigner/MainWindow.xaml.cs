@@ -31,6 +31,8 @@ public partial class MainWindow : Window
     // Editor-only preview color. Deliberately kept outside WidgetLayout so it
     // never changes saved widget data or the Android export.
     private string _editorWorkspaceColor = "#FF111419";
+    private double _deviceCornerRadiusDp;
+    private string _deviceProfileLabel = "";
 
     public MainWindow()
     {
@@ -88,6 +90,51 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             MessageBox.Show($"Не удалось открыть макет:\n{ex.Message}", "Marfa Widget Designer",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void ImportDeviceProfile_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Filter = "Профиль телефона Marfa (*.json)|*.json|Все файлы (*.*)|*.*",
+            DefaultExt = ".json"
+        };
+        if (dialog.ShowDialog() != true) return;
+
+        try
+        {
+            var profile = DeviceProfile.Load(dialog.FileName);
+            _deviceCornerRadiusDp = profile.WidgetCornerRadiusDp ?? 0;
+            _deviceProfileLabel = profile.DisplayName;
+
+            // Prefer actual placed-widget bounds supplied by AppWidgetManager.
+            // If no instance exists, fall back to provider minimum dimensions.
+            var width = profile.MaxWidgetWidthDp > 0 ? profile.MaxWidgetWidthDp : profile.MinWidgetWidthDp;
+            var height = profile.MaxWidgetHeightDp > 0 ? profile.MaxWidgetHeightDp : profile.MinWidgetHeightDp;
+            if (width > 0 && height > 0)
+            {
+                _layout.Width = width;
+                _layout.Height = height;
+                WidthBox.Text = width.ToString(CultureInfo.InvariantCulture);
+                HeightBox.Text = height.ToString(CultureInfo.InvariantCulture);
+            }
+
+            RefreshCanvas();
+            UpdateInspector();
+            var radiusText = profile.WidgetCornerRadiusDp.HasValue
+                ? $"{profile.WidgetCornerRadiusDp.Value:0.#} dp"
+                : "не предоставлен Android";
+            var sizeText = width > 0 && height > 0 ? $"{width} × {height} dp" : "размер виджета не определён";
+            StatusText.Text = $"Профиль: {_deviceProfileLabel} · {sizeText} · скругление {radiusText}";
+            MessageBox.Show(
+                $"Профиль устройства импортирован.\n\nУстройство: {_deviceProfileLabel}\nРазмер для предпросмотра: {sizeText}\nСкругление: {radiusText}\n\nЕсли Android не сообщил скругление, маска лаунчера может отличаться.",
+                "Профиль телефона", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Не удалось прочитать профиль телефона:\n{ex.Message}", "Профиль телефона",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -845,10 +892,16 @@ public partial class MainWindow : Window
         var canvasHeight = PreviewHeight;
         DesignCanvas.Width = canvasWidth;
         DesignCanvas.Height = canvasHeight;
+        var cornerRadius = Math.Max(0, _deviceCornerRadiusDp) * PreviewDpToDip;
+        DesignCanvas.Clip = cornerRadius > 0
+            ? new RectangleGeometry(new Rect(0, 0, canvasWidth, canvasHeight), cornerRadius, cornerRadius)
+            : null;
         if (WidgetFrame != null)
         {
             WidgetFrame.Width = canvasWidth + 4;
             WidgetFrame.Height = canvasHeight + 4;
+            WidgetFrame.CornerRadius = new CornerRadius(cornerRadius);
+            WidgetFrame.ClipToBounds = true;
         }
         DesignCanvas.Background = CreateBrush(_layout.BackgroundColor, Color.FromRgb(37, 43, 52));
         DesignCanvas.Children.Clear();
