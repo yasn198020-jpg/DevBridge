@@ -173,7 +173,7 @@
                             </ScrollViewer>
                         </StackPanel>
                     </Grid>
-                </Border>       </Border>
+                </Border>
             </Grid>
 
             <Border Grid.Column="2" Background="{StaticResource PanelBrush}" Padding="10">
