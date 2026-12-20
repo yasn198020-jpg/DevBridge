@@ -288,6 +288,10 @@ public sealed class ControlWidgetEditorWindow : Window
         _previewLabel.Text = active
             ? _onLabel.Text
             : _offLabel.Text;
+        // An empty caption must not leave a padded/background strip in the preview.
+        _previewLabel.Visibility = string.IsNullOrWhiteSpace(_previewLabel.Text)
+            ? Visibility.Collapsed
+            : Visibility.Visible;
         _preview.Background = BrushOrDefault(active ? _onColor.Text : _offColor.Text,
             active ? "#FF2E7D32" : "#FF245B91");
         _previewLabel.Foreground = BrushOrDefault(active ? _onTextColor.Text : _offTextColor.Text, "#FFFFFFFF");
