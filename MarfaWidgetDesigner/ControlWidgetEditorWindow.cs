@@ -243,8 +243,6 @@ public sealed class ControlWidgetEditorWindow : Window
         _previewLabel.Text = active
             ? _onLabel.Text
             : _offLabel.Text;
-        if (string.IsNullOrWhiteSpace(_previewLabel.Text))
-            _previewLabel.Text = active ? "ВКЛ" : (isToggle ? "ВЫКЛ" : "КНОПКА");
         _preview.Background = BrushOrDefault(active ? _onColor.Text : _offColor.Text,
             active ? "#FF2E7D32" : "#FF245B91");
         _previewLabel.Foreground = BrushOrDefault(active ? _onTextColor.Text : _offTextColor.Text, "#FFFFFFFF");
