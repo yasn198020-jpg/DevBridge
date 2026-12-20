@@ -639,6 +639,22 @@ public partial class MainWindow : Window
         RefreshCanvas();
     }
 
+    private void PaletteColor_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button || button.Tag is not string color) return;
+        if (_selected == null)
+        {
+            StatusText.Text = "Сначала выберите элемент макета";
+            return;
+        }
+
+        // Reuse the inspector's color field so the HEX value and preview stay in sync.
+        ColorBox.Text = color;
+        _selected.Color = color;
+        RefreshCanvas();
+        StatusText.Text = $"Цвет элемента изменён: {color}";
+    }
+
     private void ApplyProperties_Click(object sender, RoutedEventArgs e)
     {
         ApplyInspectorToSelected();
