@@ -638,15 +638,14 @@ public partial class MainWindow : Window
         _selected.Direction = DirectionBox.Text.Equals("vertical", StringComparison.OrdinalIgnoreCase)
             ? "vertical" : "horizontal";
         _selected.UseOwnColors = ElementUseOwnColorsCheckBox.IsChecked == true;
-        if (_selected.UseOwnColors)
+        if (_selected.UseOwnColors &&
+            double.TryParse(ElementThreshold1Box.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var ownFirst) &&
+            double.TryParse(ElementThreshold2Box.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var ownSecond) &&
+            double.IsFinite(ownFirst) && double.IsFinite(ownSecond) && ownFirst < ownSecond &&
+            IsValidColor(ElementBelowColorBox.Text) &&
+            IsValidColor(ElementThreshold1ColorBox.Text) &&
+            IsValidColor(ElementThreshold2ColorBox.Text))
         {
-            if (!double.TryParse(ElementThreshold1Box.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var ownFirst) ||
-                !double.TryParse(ElementThreshold2Box.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var ownSecond) ||
-                !double.IsFinite(ownFirst) || !double.IsFinite(ownSecond) || ownFirst >= ownSecond)
-                throw new InvalidDataException("Пороги выбранного элемента должны быть числами, первый должен быть меньше второго.");
-            ValidateColor(ElementBelowColorBox.Text);
-            ValidateColor(ElementThreshold1ColorBox.Text);
-            ValidateColor(ElementThreshold2ColorBox.Text);
             _selected.BelowColor = ElementBelowColorBox.Text.Trim();
             _selected.ElementThreshold1 = ownFirst;
             _selected.ElementThreshold1Color = ElementThreshold1ColorBox.Text.Trim();
@@ -996,6 +995,22 @@ public partial class MainWindow : Window
         _layout.Threshold1Color = Threshold1ColorBox.Text.Trim();
         _layout.Threshold2 = second;
         _layout.Threshold2Color = Threshold2ColorBox.Text.Trim();
+    }
+
+    private void ElementOwnColors_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_updatingInspector && _selected != null)
+            ApplyInspectorToSelected();
+    }
+
+    private static bool IsValidColor(string value)
+    {
+        try
+        {
+            _ = ColorConverter.ConvertFromString(value);
+            return true;
+        }
+        catch { return false; }
     }
 
     private static void ValidateColor(string value)
