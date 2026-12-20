@@ -256,12 +256,6 @@ public sealed class ControlWidgetEditorWindow : Window
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(_deviceId.Text) || string.IsNullOrWhiteSpace(_widgetId.Text))
-        {
-            MessageBox.Show(this, "Заполните ID устройства и ID элемента MQTT.", "Не хватает привязки",
-                MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
         if (!int.TryParse(_width.Text, out var width) || width < 1 ||
             !int.TryParse(_height.Text, out var height) || height < 1)
         {
