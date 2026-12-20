@@ -637,6 +637,22 @@ public partial class MainWindow : Window
             _selected.HistoryPeriodMs = Math.Clamp(historyPeriod, 60_000L, 2_592_000_000L);
         _selected.Direction = DirectionBox.Text.Equals("vertical", StringComparison.OrdinalIgnoreCase)
             ? "vertical" : "horizontal";
+        _selected.UseOwnColors = ElementUseOwnColorsCheckBox.IsChecked == true;
+        if (_selected.UseOwnColors)
+        {
+            if (!double.TryParse(ElementThreshold1Box.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var ownFirst) ||
+                !double.TryParse(ElementThreshold2Box.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var ownSecond) ||
+                !double.IsFinite(ownFirst) || !double.IsFinite(ownSecond) || ownFirst >= ownSecond)
+                throw new InvalidDataException("Пороги выбранного элемента должны быть числами, первый должен быть меньше второго.");
+            ValidateColor(ElementBelowColorBox.Text);
+            ValidateColor(ElementThreshold1ColorBox.Text);
+            ValidateColor(ElementThreshold2ColorBox.Text);
+            _selected.BelowColor = ElementBelowColorBox.Text.Trim();
+            _selected.ElementThreshold1 = ownFirst;
+            _selected.ElementThreshold1Color = ElementThreshold1ColorBox.Text.Trim();
+            _selected.ElementThreshold2 = ownSecond;
+            _selected.ElementThreshold2Color = ElementThreshold2ColorBox.Text.Trim();
+        }
         if (bool.TryParse(ShowValueBox.Text, out var showValue))
             _selected.ShowValue = _selected.Type.Equals("sparkline", StringComparison.OrdinalIgnoreCase) ? false : showValue;
         RefreshCanvas();
@@ -1021,6 +1037,17 @@ public partial class MainWindow : Window
         var isSparkline = item?.Type.Equals("sparkline", StringComparison.OrdinalIgnoreCase) == true;
         ShowValueBox.Text = isSparkline ? "false" : item?.ShowValue.ToString().ToLowerInvariant() ?? "true";
         ShowValueBox.IsEnabled = item != null && !isSparkline;
+        ElementUseOwnColorsCheckBox.IsChecked = item?.UseOwnColors ?? false;
+        ElementUseOwnColorsCheckBox.IsEnabled = item != null;
+        ElementBelowColorBox.Text = item?.BelowColor ?? "#FF1976D2";
+        ElementThreshold1Box.Text = item?.ElementThreshold1.ToString(CultureInfo.InvariantCulture) ?? "18";
+        ElementThreshold1ColorBox.Text = item?.ElementThreshold1Color ?? "#FF2E7D32";
+        ElementThreshold2Box.Text = item?.ElementThreshold2.ToString(CultureInfo.InvariantCulture) ?? "25";
+        ElementThreshold2ColorBox.Text = item?.ElementThreshold2Color ?? "#FFD32F2F";
+        foreach (var control in new System.Windows.Controls.Control[] {
+            ElementBelowColorBox, ElementThreshold1Box, ElementThreshold1ColorBox,
+            ElementThreshold2Box, ElementThreshold2ColorBox })
+            control.IsEnabled = item != null;
         IsVisibleCheckBox.IsChecked = item?.IsVisible ?? false;
         FilledCheckBox.IsChecked = item?.Filled ?? false;
         IsVisibleCheckBox.IsEnabled = item != null;
