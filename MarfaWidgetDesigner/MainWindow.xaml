@@ -117,6 +117,7 @@
                             <TextBlock Text="ЦВЕТОВАЯ СХЕМА" Foreground="#91B9F5" FontWeight="Bold" Margin="0,0,0,6"/>
                             <Grid x:Name="ColorSpectrum" Height="92" Cursor="Cross" ClipToBounds="True"
                                   MouseLeftButtonDown="ColorSpectrum_MouseLeftButtonDown"
+                                  MouseLeftButtonUp="ColorSpectrum_MouseLeftButtonUp"
                                   MouseMove="ColorSpectrum_MouseMove"
                                   MouseRightButtonUp="ColorSpectrum_MouseRightButtonUp">
                                 <Border Background="#FFFF0000"/>
