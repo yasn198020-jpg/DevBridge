@@ -43,4 +43,10 @@ public sealed class WidgetElement
     public bool ShowValue { get; set; } = true;
     public string ImageData { get; set; } = "";
     public string ImageFit { get; set; } = "contain";
+    public bool UseOwnColors { get; set; }
+    public string BelowColor { get; set; } = "#FF1976D2";
+    public double ElementThreshold1 { get; set; } = 18;
+    public string ElementThreshold1Color { get; set; } = "#FF2E7D32";
+    public double ElementThreshold2 { get; set; } = 25;
+    public string ElementThreshold2Color { get; set; } = "#FFD32F2F";
 }
