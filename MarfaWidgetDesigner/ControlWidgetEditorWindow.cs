@@ -199,7 +199,7 @@ public sealed class ControlWidgetEditorWindow : Window
         root.Children.Add(previewPanel);
 
         Content = root;
-        foreach (var box in new[] { _onLabel, _offLabel, _onColor, _offColor, _onTextColor, _offTextColor, _textSize, _baseImage, _onOverlayImage, _offOverlayImage, _imageWidth, _imageHeight, _imageX, _imageY })
+        foreach (var box in new[] { _onLabel, _offLabel, _onColor, _offColor, _onTextColor, _offTextColor, _textSize, _baseImage, _onOverlayImage, _offOverlayImage, _width, _height, _imageWidth, _imageHeight, _imageX, _imageY })
             box.TextChanged += (_, _) => UpdatePreview();
         foreach (var check in new[] { _showImageOn, _showImageOff, _onOverlayEnabled, _offOverlayEnabled })
         {
@@ -249,7 +249,7 @@ public sealed class ControlWidgetEditorWindow : Window
         panel.Children.Add(Label(title));
         input.Margin = new Thickness(0, 3, 0, 2);
         panel.Children.Add(input);
-        AddSlider(panel, input, title == "Позиция X" || title == "Позиция Y" ? 0 : 1, 500);
+        AddSlider(panel, input, title == "Позиция X" || title == "Позиция Y" ? -500 : 1, 500);
         Grid.SetColumn(panel, column);
         grid.Children.Add(panel);
     }
@@ -350,10 +350,10 @@ public sealed class ControlWidgetEditorWindow : Window
         _previewImage.Height = Math.Max(1, imageHeight * scaleY);
         _previewOverlay.Width = _previewImage.Width;
         _previewOverlay.Height = _previewImage.Height;
-        Canvas.SetLeft(_previewImage, ReadNonNegative(_imageX.Text) * scaleX);
-        Canvas.SetTop(_previewImage, ReadNonNegative(_imageY.Text) * scaleY);
-        Canvas.SetLeft(_previewOverlay, ReadNonNegative(_imageX.Text) * scaleX);
-        Canvas.SetTop(_previewOverlay, ReadNonNegative(_imageY.Text) * scaleY);
+        Canvas.SetLeft(_previewImage, ReadCoordinate(_imageX.Text) * scaleX);
+        Canvas.SetTop(_previewImage, ReadCoordinate(_imageY.Text) * scaleY);
+        Canvas.SetLeft(_previewOverlay, ReadCoordinate(_imageX.Text) * scaleX);
+        Canvas.SetTop(_previewOverlay, ReadCoordinate(_imageY.Text) * scaleY);
         if (int.TryParse(_textSize.Text, out var size))
             _previewLabel.FontSize = Math.Clamp(size, 10, 48);
     }
@@ -361,8 +361,8 @@ public sealed class ControlWidgetEditorWindow : Window
     private static int ReadPositive(string value, int fallback) =>
         int.TryParse(value, out var parsed) && parsed > 0 ? parsed : fallback;
 
-    private static int ReadNonNegative(string value) =>
-        int.TryParse(value, out var parsed) && parsed >= 0 ? parsed : 0;
+    private static int ReadCoordinate(string value) =>
+        int.TryParse(value, out var parsed) ? parsed : 0;
 
     private static BitmapImage? LoadPreviewImage(string path)
     {
@@ -395,10 +395,10 @@ public sealed class ControlWidgetEditorWindow : Window
             !int.TryParse(_height.Text, out var height) || height < 1 ||
             !int.TryParse(_imageWidth.Text, out var imageWidth) || imageWidth < 1 ||
             !int.TryParse(_imageHeight.Text, out var imageHeight) || imageHeight < 1 ||
-            !int.TryParse(_imageX.Text, out var imageX) || imageX < 0 ||
-            !int.TryParse(_imageY.Text, out var imageY) || imageY < 0)
+            !int.TryParse(_imageX.Text, out var imageX) ||
+            !int.TryParse(_imageY.Text, out var imageY))
         {
-            MessageBox.Show(this, "Ширина и высота должны быть положительными числами в dp.", "Проверьте размер",
+            MessageBox.Show(this, "Размеры изображения должны быть положительными, координаты могут быть отрицательными (dp).", "Проверьте параметры",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
