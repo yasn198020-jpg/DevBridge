@@ -126,6 +126,22 @@
                                 <TextBlock Text="Высота макета (60–1000 dp)"/>
                                 <Slider x:Name="CanvasHeightSlider" Minimum="60" Maximum="1000" Value="180" ValueChanged="NumericSlider_Changed"/>
                                 <Separator Margin="0,10"/>
+                                <TextBlock Text="ПОДЛОЖКА РЕДАКТОРА" FontWeight="Bold" Foreground="#91B9F5"/>
+                                <TextBlock Text="Цвет рабочей области (только для просмотра)"/>
+                                <TextBox x:Name="EditorCanvasColorBox" Text="#FF252B34"/>
+                                <ComboBox x:Name="EditorCanvasPresetComboBox" SelectionChanged="EditorCanvasPreset_Changed"
+                                          SelectedIndex="-1" Margin="0,4,0,2">
+                                    <ComboBoxItem Content="Тёмно-серая" Tag="#FF252B34"/>
+                                    <ComboBoxItem Content="Графитовая" Tag="#FF1B2028"/>
+                                    <ComboBoxItem Content="Светло-серая" Tag="#FFE5E7EB"/>
+                                    <ComboBoxItem Content="Белая" Tag="#FFFFFFFF"/>
+                                    <ComboBoxItem Content="Синяя" Tag="#FF18324D"/>
+                                    <ComboBoxItem Content="Зелёная" Tag="#FF1D382F"/>
+                                </ComboBox>
+                                <Button Content="Применить подложку" Click="ApplyEditorCanvasColor_Click" Background="#285FAE"/>
+                                <TextBlock Text="Не сохраняется в макете и не влияет на экспорт Android."
+                                           TextWrapping="Wrap" Foreground="#8995A5" FontSize="11" Margin="0,4,0,0"/>
+                                <Separator Margin="0,14"/>
                                 <TextBlock Text="ФОН ВИДЖЕТА" FontWeight="Bold" Foreground="#91B9F5"/>
                                 <TextBlock Text="HEX (#AARRGGBB или #RRGGBB)"/>
                                 <TextBox x:Name="BackgroundBox" Text="#00000000"/>
