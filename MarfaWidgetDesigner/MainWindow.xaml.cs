@@ -30,7 +30,7 @@ public partial class MainWindow : Window
     private double _zoom = 1.0;
     // Editor-only preview color. Deliberately kept outside WidgetLayout so it
     // never changes saved widget data or the Android export.
-    private string _editorCanvasColor = "#FF252B34";
+    private string _editorWorkspaceColor = "#FF111419";
 
     public MainWindow()
     {
@@ -798,36 +798,36 @@ public partial class MainWindow : Window
         _updatingInspector = false;
     }
 
-    private void EditorCanvasPreset_Changed(object sender, SelectionChangedEventArgs e)
+    private void EditorWorkspacePreset_Changed(object sender, SelectionChangedEventArgs e)
     {
-        if (EditorCanvasPresetComboBox?.SelectedItem is not ComboBoxItem item ||
+        if (EditorWorkspacePresetComboBox?.SelectedItem is not ComboBoxItem item ||
             item.Tag is not string color)
             return;
 
-        EditorCanvasColorBox.Text = color;
-        ApplyEditorCanvasColor(color);
+        EditorWorkspaceColorBox.Text = color;
+        ApplyEditorWorkspaceColor(color);
     }
 
-    private void ApplyEditorCanvasColor_Click(object sender, RoutedEventArgs e)
+    private void ApplyEditorWorkspaceColor_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            ValidateColor(EditorCanvasColorBox.Text);
-            ApplyEditorCanvasColor(EditorCanvasColorBox.Text.Trim());
-            StatusText.Text = "Подложка редактора изменена";
+            ValidateColor(EditorWorkspaceColorBox.Text);
+            ApplyEditorWorkspaceColor(EditorWorkspaceColorBox.Text.Trim());
+            StatusText.Text = "Цвет области вокруг макета изменён";
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Подложка редактора",
+            MessageBox.Show(ex.Message, "Рабочая область редактора",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
-    private void ApplyEditorCanvasColor(string color)
+    private void ApplyEditorWorkspaceColor(string color)
     {
-        _editorCanvasColor = color;
-        if (DesignCanvas != null)
-            DesignCanvas.Background = CreateBrush(_editorCanvasColor, Color.FromRgb(37, 43, 52));
+        _editorWorkspaceColor = color;
+        if (EditorWorkspaceScrollViewer != null)
+            EditorWorkspaceScrollViewer.Background = CreateBrush(_editorWorkspaceColor, Color.FromRgb(17, 20, 25));
     }
 
     private void RefreshCanvas()
@@ -842,7 +842,7 @@ public partial class MainWindow : Window
             WidgetFrame.Width = canvasWidth + 4;
             WidgetFrame.Height = canvasHeight + 4;
         }
-        DesignCanvas.Background = CreateBrush(_editorCanvasColor, Color.FromRgb(37, 43, 52));
+        DesignCanvas.Background = CreateBrush(_layout.BackgroundColor, Color.FromRgb(37, 43, 52));
         DesignCanvas.Children.Clear();
 
         foreach (var item in _layout.Elements)
