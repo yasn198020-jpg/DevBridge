@@ -127,9 +127,13 @@ public partial class MainWindow : Window
                 ? $"{profile.WidgetCornerRadiusDp.Value:0.#} dp"
                 : "не предоставлен Android";
             var sizeText = width > 0 && height > 0 ? $"{width} × {height} dp" : "размер виджета не определён";
+            var sizeSource = profile.WidgetSizing.HasPlacedWidgetInstances
+                ? "размеры получены от размещённого виджета"
+                : "использован базовый размер виджета (на рабочем столе экземпляр не найден)";
+            var screenText = $"{profile.Screen.WidthPx} × {profile.Screen.HeightPx} px / {profile.Screen.WidthDp} × {profile.Screen.HeightDp} dp";
             StatusText.Text = $"Профиль: {_deviceProfileLabel} · {sizeText} · скругление {radiusText}";
             MessageBox.Show(
-                $"Профиль устройства импортирован.\n\nУстройство: {_deviceProfileLabel}\nРазмер для предпросмотра: {sizeText}\nСкругление: {radiusText}\n\nЕсли Android не сообщил скругление, маска лаунчера может отличаться.",
+                $"Профиль устройства импортирован.\n\nУстройство: {_deviceProfileLabel}\nЭкран: {screenText}\nЛаунчер: {profile.LauncherPackage}\nРазмер для предпросмотра: {sizeText}\nИсточник размера: {sizeSource}\nСкругление: {radiusText}\n\nЕсли Android не сообщил скругление, маска лаунчера может отличаться.",
                 "Профиль телефона", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
