@@ -91,7 +91,7 @@
                     <Button Content="По размеру" Click="ZoomReset_Click"/>
                 </StackPanel>
 
-                <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                <ScrollViewer x:Name="EditorWorkspaceScrollViewer" Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
                               Background="#111419">
                     <Grid x:Name="CanvasHost" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="24">
                         <Border x:Name="WidgetFrame" BorderBrush="#83B6FF" BorderThickness="2"
@@ -126,10 +126,10 @@
                                 <TextBlock Text="Высота макета (60–1000 dp)"/>
                                 <Slider x:Name="CanvasHeightSlider" Minimum="60" Maximum="1000" Value="180" ValueChanged="NumericSlider_Changed"/>
                                 <Separator Margin="0,10"/>
-                                <TextBlock Text="ПОДЛОЖКА РЕДАКТОРА" FontWeight="Bold" Foreground="#91B9F5"/>
-                                <TextBlock Text="Цвет рабочей области (только для просмотра)"/>
-                                <TextBox x:Name="EditorCanvasColorBox" Text="#FF252B34"/>
-                                <ComboBox x:Name="EditorCanvasPresetComboBox" SelectionChanged="EditorCanvasPreset_Changed"
+                                <TextBlock Text="ФОН ВОКРУГ МАКЕТА" FontWeight="Bold" Foreground="#91B9F5"/>
+                                <TextBlock Text="Цвет свободной области редактора"/>
+                                <TextBox x:Name="EditorWorkspaceColorBox" Text="#FF111419"/>
+                                <ComboBox x:Name="EditorWorkspacePresetComboBox" SelectionChanged="EditorWorkspacePreset_Changed"
                                           SelectedIndex="-1" Margin="0,4,0,2">
                                     <ComboBoxItem Content="Тёмно-серая" Tag="#FF252B34"/>
                                     <ComboBoxItem Content="Графитовая" Tag="#FF1B2028"/>
@@ -138,7 +138,7 @@
                                     <ComboBoxItem Content="Синяя" Tag="#FF18324D"/>
                                     <ComboBoxItem Content="Зелёная" Tag="#FF1D382F"/>
                                 </ComboBox>
-                                <Button Content="Применить подложку" Click="ApplyEditorCanvasColor_Click" Background="#285FAE"/>
+                                <Button Content="Применить цвет области" Click="ApplyEditorWorkspaceColor_Click" Background="#285FAE"/>
                                 <TextBlock Text="Не сохраняется в макете и не влияет на экспорт Android."
                                            TextWrapping="Wrap" Foreground="#8995A5" FontSize="11" Margin="0,4,0,0"/>
                                 <Separator Margin="0,14"/>
