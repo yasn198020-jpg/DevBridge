@@ -329,17 +329,17 @@
                                 <TextBlock Text="Для миниграфика числовое значение не отображается." Foreground="#8995A5" FontSize="11" TextWrapping="Wrap"/>
                                 <Separator Margin="0,12"/>
                                 <TextBlock Text="ЦВЕТОВЫЕ ПОРОГИ ЭТОГО ЭЛЕМЕНТА" FontWeight="Bold" Foreground="#91B9F5"/>
-                                <CheckBox x:Name="ElementUseOwnColorsCheckBox" Content="Использовать собственные пороги" Margin="0,6,0,4"/>
+                                <CheckBox x:Name="ElementUseOwnColorsCheckBox" Content="Использовать собственные пороги" Checked="ElementOwnColors_Changed" Unchecked="ElementOwnColors_Changed" Margin="0,6,0,4"/>
                                 <TextBlock Text="Цвет ниже первого порога (HEX)"/>
-                                <TextBox x:Name="ElementBelowColorBox" Text="#FF1976D2"/>
+                                <TextBox x:Name="ElementBelowColorBox" Text="#FF1976D2" TextChanged="ElementProperty_Changed"/>
                                 <TextBlock Text="Первый порог"/>
-                                <TextBox x:Name="ElementThreshold1Box" Text="18"/>
+                                <TextBox x:Name="ElementThreshold1Box" Text="18" TextChanged="ElementProperty_Changed"/>
                                 <TextBlock Text="Цвет после первого порога (HEX)"/>
-                                <TextBox x:Name="ElementThreshold1ColorBox" Text="#FF2E7D32"/>
+                                <TextBox x:Name="ElementThreshold1ColorBox" Text="#FF2E7D32" TextChanged="ElementProperty_Changed"/>
                                 <TextBlock Text="Второй порог"/>
-                                <TextBox x:Name="ElementThreshold2Box" Text="25"/>
+                                <TextBox x:Name="ElementThreshold2Box" Text="25" TextChanged="ElementProperty_Changed"/>
                                 <TextBlock Text="Цвет после второго порога (HEX)"/>
-                                <TextBox x:Name="ElementThreshold2ColorBox" Text="#FFD32F2F"/>
+                                <TextBox x:Name="ElementThreshold2ColorBox" Text="#FFD32F2F" TextChanged="ElementProperty_Changed"/>
                                 <TextBlock Text="Эти настройки сохраняются отдельно для каждого элемента-датчика."
                                            TextWrapping="Wrap" Foreground="#8995A5" FontSize="11" Margin="0,6,0,0"/>
                             </StackPanel>
