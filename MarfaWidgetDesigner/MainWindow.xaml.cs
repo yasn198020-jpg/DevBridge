@@ -36,7 +36,7 @@ public partial class MainWindow : Window
     private double _spectrumSaturation = 1;
     private double _spectrumBrightness = 1;
     private bool _updatingSpectrum;
-    private readonly string _savedColorsPath = Path.Combine(
+    private readonly string _savedColorsPath = System.IO.Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "MarfaWidgetDesigner", "saved-colors.json");
     private readonly List<string> _savedColors = new();
@@ -802,7 +802,7 @@ public partial class MainWindow : Window
 
     private void PersistSavedColors()
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(_savedColorsPath)!);
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(_savedColorsPath)!);
         File.WriteAllText(_savedColorsPath, System.Text.Json.JsonSerializer.Serialize(_savedColors));
     }
 
