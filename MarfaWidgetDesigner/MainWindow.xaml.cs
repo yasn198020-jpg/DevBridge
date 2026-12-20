@@ -35,6 +35,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        ApplyEditorWorkspaceColor(_editorWorkspaceColor);
         ApplyCanvasSizeFromFields();
         DesignCanvas.MouseMove += DesignCanvas_MouseMove;
         DesignCanvas.MouseLeftButtonUp += DesignCanvas_MouseLeftButtonUp;
@@ -826,8 +827,15 @@ public partial class MainWindow : Window
     private void ApplyEditorWorkspaceColor(string color)
     {
         _editorWorkspaceColor = color;
+        var workspaceBrush = CreateBrush(_editorWorkspaceColor, Color.FromRgb(17, 20, 25));
         if (EditorWorkspaceScrollViewer != null)
-            EditorWorkspaceScrollViewer.Background = CreateBrush(_editorWorkspaceColor, Color.FromRgb(17, 20, 25));
+            EditorWorkspaceScrollViewer.Background = workspaceBrush;
+
+        // The same editor-only layer sits behind the widget surface, so it is
+        // visible through transparent parts of the layout. It is not part of
+        // WidgetLayout and is never included in Android export.
+        if (WidgetFrame != null)
+            WidgetFrame.Background = workspaceBrush;
     }
 
     private void RefreshCanvas()
