@@ -83,9 +83,11 @@ public sealed class ControlWidgetEditorWindow : Window
         var widthPanel = new StackPanel { Margin = new Thickness(0, 0, 8, 0) };
         widthPanel.Children.Add(Label("Ширина"));
         widthPanel.Children.Add(_width);
+        AddSlider(widthPanel, _width, 1, 500);
         var heightPanel = new StackPanel();
         heightPanel.Children.Add(Label("Высота"));
         heightPanel.Children.Add(_height);
+        AddSlider(heightPanel, _height, 1, 500);
         dimensions.Children.Add(widthPanel);
         Grid.SetColumn(heightPanel, 1);
         dimensions.Children.Add(heightPanel);
@@ -105,6 +107,7 @@ public sealed class ControlWidgetEditorWindow : Window
         AddColorColumn(colors, 1, "Фон ВЫКЛ / кнопки", _offColor, "Текст ВЫКЛ / кнопки", _offTextColor);
         form.Children.Add(colors);
         AddField(form, "Размер текста (10–48 sp)", _textSize);
+        AddSlider(form, _textSize, 10, 48);
 
         AddSection(form, "Основное изображение");
         AddImagePicker(form, "Добавить картинку", _baseImage);
@@ -244,10 +247,47 @@ public sealed class ControlWidgetEditorWindow : Window
     {
         var panel = new StackPanel { Margin = new Thickness(column == 0 ? 0 : 6, 0, 6, 0) };
         panel.Children.Add(Label(title));
-        input.Margin = new Thickness(0, 3, 0, 8);
+        input.Margin = new Thickness(0, 3, 0, 2);
         panel.Children.Add(input);
+        AddSlider(panel, input, title == "Позиция X" || title == "Позиция Y" ? 0 : 1, 500);
         Grid.SetColumn(panel, column);
         grid.Children.Add(panel);
+    }
+
+    private void AddSlider(Panel parent, TextBox valueBox, double minimum, double maximum)
+    {
+        var slider = new Slider
+        {
+            Minimum = minimum,
+            Maximum = maximum,
+            TickFrequency = 1,
+            IsSnapToTickEnabled = true,
+            SmallChange = 1,
+            LargeChange = 10,
+            Margin = new Thickness(0, 0, 0, 8),
+            Foreground = Brush("#78A9F5")
+        };
+        if (double.TryParse(valueBox.Text, out var initial))
+            slider.Value = Math.Clamp(initial, minimum, maximum);
+        else
+            slider.Value = minimum;
+
+        var syncing = false;
+        slider.ValueChanged += (_, _) =>
+        {
+            if (syncing) return;
+            syncing = true;
+            valueBox.Text = ((int)Math.Round(slider.Value)).ToString();
+            syncing = false;
+        };
+        valueBox.TextChanged += (_, _) =>
+        {
+            if (syncing || !double.TryParse(valueBox.Text, out var parsed)) return;
+            syncing = true;
+            slider.Value = Math.Clamp(Math.Round(parsed), minimum, maximum);
+            syncing = false;
+        };
+        parent.Children.Add(slider);
     }
 
     private void AddField(Panel parent, string title, TextBox input)
