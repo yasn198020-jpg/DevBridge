@@ -680,8 +680,18 @@ public partial class MainWindow : Window
     private void ColorSpectrum_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
     {
         UpdateSpectrumPoint(e.GetPosition(ColorSpectrum));
-        ColorSpectrum.ContextMenu?.IsOpen.Equals(true);
+        if (ColorSpectrum.ContextMenu is ContextMenu menu)
+        {
+            menu.PlacementTarget = ColorSpectrum;
+            menu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+            menu.IsOpen = true;
+        }
         e.Handled = true;
+    }
+
+    private void ColorSpectrum_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (ColorSpectrum.IsMouseCaptured) ColorSpectrum.ReleaseMouseCapture();
     }
 
     private void UpdateSpectrumPoint(Point point)
