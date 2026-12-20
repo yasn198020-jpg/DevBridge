@@ -27,8 +27,13 @@ public sealed class ControlWidgetEditorWindow : Window
     private readonly TextBox _onTextColor = Field("#FFFFFFFF");
     private readonly TextBox _offTextColor = Field("#FFFFFFFF");
     private readonly TextBox _textSize = Field("19");
-    private readonly TextBox _onImage = Field("");
-    private readonly TextBox _offImage = Field("");
+    private readonly TextBox _baseImage = Field("");
+    private readonly CheckBox _showImageOn = new() { Content = "Показывать при ВКЛ", IsChecked = true, Foreground = Brushes.White };
+    private readonly CheckBox _showImageOff = new() { Content = "Показывать при ВЫКЛ", IsChecked = true, Foreground = Brushes.White };
+    private readonly CheckBox _onOverlayEnabled = new() { Content = "Дорисовка для ВКЛ", Foreground = Brushes.White };
+    private readonly CheckBox _offOverlayEnabled = new() { Content = "Дорисовка для ВЫКЛ", Foreground = Brushes.White };
+    private readonly TextBox _onOverlayImage = Field("");
+    private readonly TextBox _offOverlayImage = Field("");
     private readonly TextBox _imageWidth = Field("120");
     private readonly TextBox _imageHeight = Field("72");
     private readonly TextBox _imageX = Field("20");
@@ -36,6 +41,7 @@ public sealed class ControlWidgetEditorWindow : Window
     private readonly TextBlock _previewLabel = new();
     private readonly Border _preview = new();
     private readonly System.Windows.Controls.Image _previewImage = new() { Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+    private readonly System.Windows.Controls.Image _previewOverlay = new() { Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
     private bool _previewOn;
 
     public ControlWidgetEditorWindow(ControlWidgetKind kind)
@@ -100,9 +106,18 @@ public sealed class ControlWidgetEditorWindow : Window
         form.Children.Add(colors);
         AddField(form, "Размер текста (10–48 sp)", _textSize);
 
-        AddSection(form, "Изображения состояний (необязательно)");
-        AddImagePicker(form, "Изображение ВКЛ", _onImage);
-        AddImagePicker(form, isToggle ? "Изображение ВЫКЛ" : "Изображение кнопки", _offImage);
+        AddSection(form, "Основное изображение");
+        AddImagePicker(form, "Добавить картинку", _baseImage);
+        var imageStates = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 0, 8) };
+        imageStates.Children.Add(_showImageOn);
+        imageStates.Children.Add(_showImageOff);
+        form.Children.Add(imageStates);
+
+        AddSection(form, "Прозрачная дорисовка поверх картинки");
+        AddImagePicker(form, "Слой дорисовки ВКЛ", _onOverlayImage);
+        form.Children.Add(_onOverlayEnabled);
+        AddImagePicker(form, "Слой дорисовки ВЫКЛ", _offOverlayImage);
+        form.Children.Add(_offOverlayEnabled);
         AddSection(form, "Размер и положение изображения (dp)");
         var imageLayout = new Grid();
         for (var i = 0; i < 4; i++) imageLayout.ColumnDefinitions.Add(new ColumnDefinition());
@@ -144,6 +159,7 @@ public sealed class ControlWidgetEditorWindow : Window
         var previewContent = new Grid();
         var imageCanvas = new Canvas { ClipToBounds = true };
         imageCanvas.Children.Add(_previewImage);
+        imageCanvas.Children.Add(_previewOverlay);
         previewContent.Children.Add(imageCanvas);
         _previewLabel.VerticalAlignment = VerticalAlignment.Bottom;
         _previewLabel.HorizontalAlignment = HorizontalAlignment.Stretch;
@@ -180,8 +196,13 @@ public sealed class ControlWidgetEditorWindow : Window
         root.Children.Add(previewPanel);
 
         Content = root;
-        foreach (var box in new[] { _onLabel, _offLabel, _onColor, _offColor, _onTextColor, _offTextColor, _textSize, _onImage, _offImage, _imageWidth, _imageHeight, _imageX, _imageY })
+        foreach (var box in new[] { _onLabel, _offLabel, _onColor, _offColor, _onTextColor, _offTextColor, _textSize, _baseImage, _onOverlayImage, _offOverlayImage, _imageWidth, _imageHeight, _imageX, _imageY })
             box.TextChanged += (_, _) => UpdatePreview();
+        foreach (var check in new[] { _showImageOn, _showImageOff, _onOverlayEnabled, _offOverlayEnabled })
+        {
+            check.Checked += (_, _) => UpdatePreview();
+            check.Unchecked += (_, _) => UpdatePreview();
+        }
         UpdatePreview();
     }
 
@@ -270,7 +291,11 @@ public sealed class ControlWidgetEditorWindow : Window
         _preview.Background = BrushOrDefault(active ? _onColor.Text : _offColor.Text,
             active ? "#FF2E7D32" : "#FF245B91");
         _previewLabel.Foreground = BrushOrDefault(active ? _onTextColor.Text : _offTextColor.Text, "#FFFFFFFF");
-        _previewImage.Source = LoadPreviewImage(active ? _onImage.Text : _offImage.Text);
+        var imageVisible = active ? _showImageOn.IsChecked == true : _showImageOff.IsChecked == true;
+        _previewImage.Source = imageVisible ? LoadPreviewImage(_baseImage.Text) : null;
+        var overlayEnabled = active ? _onOverlayEnabled.IsChecked == true : _offOverlayEnabled.IsChecked == true;
+        var overlayPath = active ? _onOverlayImage.Text : _offOverlayImage.Text;
+        _previewOverlay.Source = imageVisible && overlayEnabled ? LoadPreviewImage(overlayPath) : null;
         var widgetWidth = ReadPositive(_width.Text, 160);
         var widgetHeight = ReadPositive(_height.Text, 72);
         var imageWidth = ReadPositive(_imageWidth.Text, 120);
@@ -279,8 +304,12 @@ public sealed class ControlWidgetEditorWindow : Window
         var scaleY = _preview.Height / widgetHeight;
         _previewImage.Width = Math.Max(1, imageWidth * scaleX);
         _previewImage.Height = Math.Max(1, imageHeight * scaleY);
+        _previewOverlay.Width = _previewImage.Width;
+        _previewOverlay.Height = _previewImage.Height;
         Canvas.SetLeft(_previewImage, ReadNonNegative(_imageX.Text) * scaleX);
         Canvas.SetTop(_previewImage, ReadNonNegative(_imageY.Text) * scaleY);
+        Canvas.SetLeft(_previewOverlay, ReadNonNegative(_imageX.Text) * scaleX);
+        Canvas.SetTop(_previewOverlay, ReadNonNegative(_imageY.Text) * scaleY);
         if (int.TryParse(_textSize.Text, out var size))
             _previewLabel.FontSize = Math.Clamp(size, 10, 48);
     }
@@ -365,8 +394,13 @@ public sealed class ControlWidgetEditorWindow : Window
             ImageHeightDp = imageHeight,
             ImageXDp = imageX,
             ImageYDp = imageY,
-            OnImageData = ReadImageDataUri(_onImage.Text),
-            OffImageData = ReadImageDataUri(_offImage.Text)
+            ImageData = ReadImageDataUri(_baseImage.Text),
+            ShowImageOn = _showImageOn.IsChecked == true,
+            ShowImageOff = _showImageOff.IsChecked == true,
+            OnOverlayEnabled = _onOverlayEnabled.IsChecked == true,
+            OffOverlayEnabled = _offOverlayEnabled.IsChecked == true,
+            OnOverlayData = ReadImageDataUri(_onOverlayImage.Text),
+            OffOverlayData = ReadImageDataUri(_offOverlayImage.Text)
         };
             var json = JsonSerializer.Serialize(model, new JsonSerializerOptions
             {
@@ -416,7 +450,12 @@ public sealed class ControlWidgetEditorWindow : Window
         public int ImageHeightDp { get; set; }
         public int ImageXDp { get; set; }
         public int ImageYDp { get; set; }
-        public string? OnImageData { get; set; }
-        public string? OffImageData { get; set; }
+        public string? ImageData { get; set; }
+        public bool ShowImageOn { get; set; }
+        public bool ShowImageOff { get; set; }
+        public bool OnOverlayEnabled { get; set; }
+        public bool OffOverlayEnabled { get; set; }
+        public string? OnOverlayData { get; set; }
+        public string? OffOverlayData { get; set; }
     }
 }
