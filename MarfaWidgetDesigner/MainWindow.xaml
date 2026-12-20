@@ -14,6 +14,7 @@
                         <StackPanel Orientation="Horizontal">
                             <Button Content="Новый" Click="New_Click"/>
                             <Button Content="Открыть…" Click="Open_Click"/>
+                            <Button Content="Профиль телефона…" Click="ImportDeviceProfile_Click" ToolTip="Импортировать профиль, считанный приложением Marfa на Android"/>
                             <Button Content="Сохранить" Click="Save_Click" Background="#285FAE"/>
                             <Button Content="Сохранить как…" Click="SaveAs_Click" ToolTip="Сохранить макет в другой файл"/>
                             <Button Content="Экспорт Android…" Click="ExportAndroid_Click" Background="#347A55"/>
