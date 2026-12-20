@@ -327,6 +327,21 @@
                                 <TextBlock Text="Показывать текущее значение (true / false)" Margin="0,8,0,0"/>
                                 <TextBox x:Name="ShowValueBox" Text="true" TextChanged="ElementProperty_Changed"/>
                                 <TextBlock Text="Для миниграфика числовое значение не отображается." Foreground="#8995A5" FontSize="11" TextWrapping="Wrap"/>
+                                <Separator Margin="0,12"/>
+                                <TextBlock Text="ЦВЕТОВЫЕ ПОРОГИ ЭТОГО ЭЛЕМЕНТА" FontWeight="Bold" Foreground="#91B9F5"/>
+                                <CheckBox x:Name="ElementUseOwnColorsCheckBox" Content="Использовать собственные пороги" Margin="0,6,0,4"/>
+                                <TextBlock Text="Цвет ниже первого порога (HEX)"/>
+                                <TextBox x:Name="ElementBelowColorBox" Text="#FF1976D2"/>
+                                <TextBlock Text="Первый порог"/>
+                                <TextBox x:Name="ElementThreshold1Box" Text="18"/>
+                                <TextBlock Text="Цвет после первого порога (HEX)"/>
+                                <TextBox x:Name="ElementThreshold1ColorBox" Text="#FF2E7D32"/>
+                                <TextBlock Text="Второй порог"/>
+                                <TextBox x:Name="ElementThreshold2Box" Text="25"/>
+                                <TextBlock Text="Цвет после второго порога (HEX)"/>
+                                <TextBox x:Name="ElementThreshold2ColorBox" Text="#FFD32F2F"/>
+                                <TextBlock Text="Эти настройки сохраняются отдельно для каждого элемента-датчика."
+                                           TextWrapping="Wrap" Foreground="#8995A5" FontSize="11" Margin="0,6,0,0"/>
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>
