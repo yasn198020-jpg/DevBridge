@@ -111,8 +111,8 @@ public partial class MainWindow : Window
 
             // Prefer actual placed-widget bounds supplied by AppWidgetManager.
             // If no instance exists, fall back to provider minimum dimensions.
-            var width = profile.MaxWidgetWidthDp > 0 ? profile.MaxWidgetWidthDp : profile.MinWidgetWidthDp;
-            var height = profile.MaxWidgetHeightDp > 0 ? profile.MaxWidgetHeightDp : profile.MinWidgetHeightDp;
+            var width = profile.WidgetSizing.RecommendedWidthDp > 0 ? profile.WidgetSizing.RecommendedWidthDp : profile.MinWidgetWidthDp;
+            var height = profile.WidgetSizing.RecommendedHeightDp > 0 ? profile.WidgetSizing.RecommendedHeightDp : profile.MinWidgetHeightDp;
             if (width > 0 && height > 0)
             {
                 _layout.Width = width;
