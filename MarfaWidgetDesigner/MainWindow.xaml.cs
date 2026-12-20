@@ -33,6 +33,14 @@ public partial class MainWindow : Window
     private string _editorWorkspaceColor = "#FF111419";
     private double _deviceCornerRadiusDp;
     private string _deviceProfileLabel = "";
+    private double _spectrumSaturation = 1;
+    private double _spectrumBrightness = 1;
+    private bool _updatingSpectrum;
+    private readonly string _savedColorsPath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "MarfaWidgetDesigner", "saved-colors.json");
+    private readonly List<string> _savedColors = new();
+
 
     public MainWindow()
     {
@@ -44,6 +52,9 @@ public partial class MainWindow : Window
         ElementsList.ItemsSource = _layout.Elements;
         RefreshCanvas();
         UpdateInspector();
+        LoadSavedColors();
+        UpdateSpectrumColor();
+        ColorSpectrum.ContextMenu = CreateSpectrumContextMenu();
     }
 
     private void New_Click(object sender, RoutedEventArgs e)
@@ -639,20 +650,186 @@ public partial class MainWindow : Window
         RefreshCanvas();
     }
 
-    private void PaletteColor_Click(object sender, RoutedEventArgs e)
+    private ContextMenu CreateSpectrumContextMenu()
     {
-        if (sender is not Button button || button.Tag is not string color) return;
-        if (_selected == null)
-        {
-            StatusText.Text = "Сначала выберите элемент макета";
-            return;
-        }
+        var menu = new ContextMenu();
+        var save = new MenuItem { Header = "Сохранить цвет" };
+        save.Click += (_, _) => SaveCurrentSpectrumColor();
+        menu.Items.Add(save);
+        return menu;
+    }
 
-        // Reuse the inspector's color field so the HEX value and preview stay in sync.
-        ColorBox.Text = color;
-        _selected.Color = color;
-        RefreshCanvas();
-        StatusText.Text = $"Цвет элемента изменён: {color}";
+    private void HueSlider_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (!_updatingSpectrum && ColorSpectrum != null) UpdateSpectrumColor();
+    }
+
+    private void ColorSpectrum_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        UpdateSpectrumPoint(e.GetPosition(ColorSpectrum));
+        ColorSpectrum.CaptureMouse();
+        e.Handled = true;
+    }
+
+    private void ColorSpectrum_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (ColorSpectrum.IsMouseCaptured && e.LeftButton == MouseButtonState.Pressed)
+            UpdateSpectrumPoint(e.GetPosition(ColorSpectrum));
+    }
+
+    private void ColorSpectrum_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        UpdateSpectrumPoint(e.GetPosition(ColorSpectrum));
+        ColorSpectrum.ContextMenu?.IsOpen.Equals(true);
+        e.Handled = true;
+    }
+
+    private void UpdateSpectrumPoint(Point point)
+    {
+        _spectrumSaturation = Math.Clamp(point.X / Math.Max(1, ColorSpectrum.ActualWidth), 0, 1);
+        _spectrumBrightness = 1 - Math.Clamp(point.Y / Math.Max(1, ColorSpectrum.ActualHeight), 0, 1);
+        SpectrumMarker.Margin = new Thickness(
+            Math.Clamp(point.X - 6, 0, Math.Max(0, ColorSpectrum.ActualWidth - 12)),
+            Math.Clamp(point.Y - 6, 0, Math.Max(0, ColorSpectrum.ActualHeight - 12)), 0, 0);
+        UpdateSpectrumColor();
+    }
+
+    private void UpdateSpectrumColor()
+    {
+        if (ColorSpectrum == null || HueSlider == null) return;
+        var hue = HueSlider.Value;
+        var rgb = HsvToColor(hue, _spectrumSaturation, _spectrumBrightness);
+        var color = rgb.ToString();
+        SelectedColorPreview.Background = new SolidColorBrush(rgb);
+        SelectedColorHex.Text = color;
+        if (ColorSpectrum.Children.Count > 0 && ColorSpectrum.Children[0] is Border hueLayer)
+            hueLayer.Background = new SolidColorBrush(HsvToColor(hue, 1, 1));
+    }
+
+    private static Color HsvToColor(double hue, double saturation, double value)
+    {
+        var chroma = value * saturation;
+        var h = ((hue % 360) + 360) % 360 / 60;
+        var x = chroma * (1 - Math.Abs(h % 2 - 1));
+        var (r, g, b) = h switch
+        {
+            < 1 => (chroma, x, 0d), < 2 => (x, chroma, 0d), < 3 => (0d, chroma, x),
+            < 4 => (0d, x, chroma), < 5 => (x, 0d, chroma), _ => (chroma, 0d, x)
+        };
+        var m = value - chroma;
+        return Color.FromRgb((byte)Math.Round((r + m) * 255), (byte)Math.Round((g + m) * 255), (byte)Math.Round((b + m) * 255));
+    }
+
+    private void SelectedColorHex_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        ApplySelectedPaletteColor();
+        e.Handled = true;
+    }
+
+    private void ApplySelectedPaletteColor_Click(object sender, RoutedEventArgs e) => ApplySelectedPaletteColor();
+
+    private void ApplySelectedPaletteColor()
+    {
+        try
+        {
+            ValidateColor(SelectedColorHex.Text);
+            var color = ColorConverter.ConvertFromString(SelectedColorHex.Text.Trim()) is Color parsed
+                ? parsed.ToString() : SelectedColorHex.Text.Trim();
+            if (_selected == null)
+            {
+                StatusText.Text = "Сначала выберите элемент макета";
+                return;
+            }
+            ColorBox.Text = color;
+            _selected.Color = color;
+            RefreshCanvas();
+            StatusText.Text = $"Цвет элемента изменён: {color}";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Цвет", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void SaveCurrentSpectrumColor()
+    {
+        try
+        {
+            ValidateColor(SelectedColorHex.Text);
+            var color = SelectedColorHex.Text.Trim().ToUpperInvariant();
+            if (!_savedColors.Contains(color, StringComparer.OrdinalIgnoreCase))
+                _savedColors.Insert(0, color);
+            PersistSavedColors();
+            RenderSavedColors();
+            StatusText.Text = $"Цвет {color} сохранён в палитре";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Сохранение цвета", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void LoadSavedColors()
+    {
+        try
+        {
+            if (File.Exists(_savedColorsPath))
+            {
+                var loaded = System.Text.Json.JsonSerializer.Deserialize<List<string>>(File.ReadAllText(_savedColorsPath));
+                if (loaded != null) _savedColors.AddRange(loaded.Where(IsValidColorString).Distinct(StringComparer.OrdinalIgnoreCase));
+            }
+        }
+        catch { /* Keep the editor usable if the saved palette file is damaged. */ }
+        RenderSavedColors();
+    }
+
+    private static bool IsValidColorString(string value)
+    {
+        try { ValidateColor(value); return true; }
+        catch { return false; }
+    }
+
+    private void PersistSavedColors()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(_savedColorsPath)!);
+        File.WriteAllText(_savedColorsPath, System.Text.Json.JsonSerializer.Serialize(_savedColors));
+    }
+
+    private void RenderSavedColors()
+    {
+        if (SavedColorsPanel == null) return;
+        SavedColorsPanel.Children.Clear();
+        foreach (var color in _savedColors)
+        {
+            var swatch = new Button
+            {
+                Width = 30, Height = 30, Margin = new Thickness(3),
+                Background = CreateBrush(color, Colors.Transparent),
+                BorderBrush = Brushes.Gray, BorderThickness = new Thickness(1),
+                ToolTip = color, Tag = color
+            };
+            swatch.Click += (_, _) => SelectSavedColor(color);
+            var remove = new MenuItem { Header = "Удалить из сохранённых" };
+            remove.Click += (_, _) => { _savedColors.Remove(color); PersistSavedColors(); RenderSavedColors(); };
+            var context = new ContextMenu();
+            context.Items.Add(remove);
+            swatch.ContextMenu = context;
+            SavedColorsPanel.Children.Add(swatch);
+        }
+    }
+
+    private void SelectSavedColor(string color)
+    {
+        SelectedColorHex.Text = color;
+        try
+        {
+            var parsed = (Color)ColorConverter.ConvertFromString(color);
+            SelectedColorPreview.Background = new SolidColorBrush(parsed);
+            if (_selected != null) ApplySelectedPaletteColor();
+            else StatusText.Text = $"Выбран сохранённый цвет {color}; выберите элемент и нажмите «Применить».";
+        }
+        catch { }
     }
 
     private void ApplyProperties_Click(object sender, RoutedEventArgs e)
