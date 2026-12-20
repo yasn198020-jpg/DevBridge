@@ -43,6 +43,11 @@ public static class AndroidLayoutExportService
                 (!double.IsFinite(element.MinValue) || !double.IsFinite(element.MaxValue) ||
                  element.MaxValue <= element.MinValue))
                 throw new InvalidDataException($"Для элемента «{element.Type}» максимум должен быть больше минимума.");
+            if (element.UseOwnColors &&
+                (!double.IsFinite(element.ElementThreshold1) ||
+                 !double.IsFinite(element.ElementThreshold2) ||
+                 element.ElementThreshold1 >= element.ElementThreshold2))
+                throw new InvalidDataException($"Цветовые пороги элемента «{element.Text}» должны идти по возрастанию.");
         }
 
         var elements = new JsonArray();
@@ -82,7 +87,22 @@ public static class AndroidLayoutExportService
                 ["historyPeriodMs"] = Math.Clamp(element.HistoryPeriodMs, 60000L, 2592000000L),
                 ["direction"] = element.Direction.Equals("vertical", StringComparison.OrdinalIgnoreCase)
                     ? "vertical" : "horizontal",
-                ["showValue"] = element.ShowValue
+                ["showValue"] = element.ShowValue,
+                ["useOwnColors"] = element.UseOwnColors,
+                ["belowColor"] = ParseArgb(element.BelowColor),
+                ["colorThresholds"] = new JsonArray
+                {
+                    new JsonObject
+                    {
+                        ["value"] = element.ElementThreshold1,
+                        ["color"] = ParseArgb(element.ElementThreshold1Color)
+                    },
+                    new JsonObject
+                    {
+                        ["value"] = element.ElementThreshold2,
+                        ["color"] = ParseArgb(element.ElementThreshold2Color)
+                    }
+                }
             };
             if (type == "image")
             {
