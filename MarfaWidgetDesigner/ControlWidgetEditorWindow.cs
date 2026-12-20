@@ -16,7 +16,7 @@ public enum ControlWidgetKind
 public sealed class ControlWidgetEditorWindow : Window
 {
     private readonly ControlWidgetKind _kind;
-    private readonly TextBox _deviceId = Field("device-1");
+    private readonly TextBox _deviceId = Field("");
     private readonly TextBox _widgetId = Field("");
     private readonly TextBox _width = Field("160");
     private readonly TextBox _height = Field("72");
@@ -297,8 +297,8 @@ public sealed class ControlWidgetEditorWindow : Window
             OnTextColor = _onTextColor.Text.Trim(),
             OffTextColor = _offTextColor.Text.Trim(),
             TextSize = size,
-            OnImage = EmptyToNull(_onImage.Text),
-            OffImage = EmptyToNull(_offImage.Text)
+            OnImageData = ReadImageDataUri(_onImage.Text),
+            OffImageData = ReadImageDataUri(_offImage.Text)
         };
         try
         {
@@ -318,7 +318,19 @@ public sealed class ControlWidgetEditorWindow : Window
         }
     }
 
-    private static string? EmptyToNull(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    private static string? ReadImageDataUri(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return null;
+        var extension = Path.GetExtension(path).ToLowerInvariant();
+        var mime = extension switch
+        {
+            ".jpg" or ".jpeg" => "image/jpeg",
+            ".webp" => "image/webp",
+            ".bmp" => "image/bmp",
+            _ => "image/png"
+        };
+        return $"data:{mime};base64,{Convert.ToBase64String(File.ReadAllBytes(path))}";
+    }
 
     private sealed class ControlWidgetProject
     {
@@ -336,7 +348,7 @@ public sealed class ControlWidgetEditorWindow : Window
         public string OnTextColor { get; set; } = "";
         public string OffTextColor { get; set; } = "";
         public int TextSize { get; set; }
-        public string? OnImage { get; set; }
-        public string? OffImage { get; set; }
+        public string? OnImageData { get; set; }
+        public string? OffImageData { get; set; }
     }
 }
