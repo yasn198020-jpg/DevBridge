@@ -183,6 +183,8 @@ public partial class MainWindow : Window
         try
         {
             _saving = true;
+            ValidateCurrentElementColorInputs();
+            ValidateCurrentElementColorInputs();
             ApplyInspectorToSelected();
             ApplyCanvasSizeFromFields();
             ValidateColor(BackgroundBox.Text);
@@ -995,6 +997,18 @@ public partial class MainWindow : Window
         _layout.Threshold1Color = Threshold1ColorBox.Text.Trim();
         _layout.Threshold2 = second;
         _layout.Threshold2Color = Threshold2ColorBox.Text.Trim();
+    }
+
+    private void ValidateCurrentElementColorInputs()
+    {
+        if (_selected == null || ElementUseOwnColorsCheckBox.IsChecked != true) return;
+        if (!double.TryParse(ElementThreshold1Box.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var first) ||
+            !double.TryParse(ElementThreshold2Box.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var second) ||
+            !double.IsFinite(first) || !double.IsFinite(second) || first >= second)
+            throw new InvalidDataException("Пороги выбранного элемента должны быть числами, первый должен быть меньше второго.");
+        ValidateColor(ElementBelowColorBox.Text);
+        ValidateColor(ElementThreshold1ColorBox.Text);
+        ValidateColor(ElementThreshold2ColorBox.Text);
     }
 
     private void ElementOwnColors_Changed(object sender, RoutedEventArgs e)
