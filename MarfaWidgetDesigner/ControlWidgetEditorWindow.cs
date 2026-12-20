@@ -274,8 +274,14 @@ public sealed class ControlWidgetEditorWindow : Window
         };
         if (dialog.ShowDialog(this) != true) return;
 
-        var size = int.TryParse(_textSize.Text, out var parsed) ? Math.Clamp(parsed, 10, 48) : 19;
-        var model = new ControlWidgetProject
+        try
+        {
+            Brush(_onColor.Text);
+            Brush(_offColor.Text);
+            Brush(_onTextColor.Text);
+            Brush(_offTextColor.Text);
+            var size = int.TryParse(_textSize.Text, out var parsed) ? Math.Clamp(parsed, 10, 48) : 19;
+            var model = new ControlWidgetProject
         {
             Schema = "marfa-control-widget",
             SchemaVersion = 1,
@@ -294,8 +300,6 @@ public sealed class ControlWidgetEditorWindow : Window
             OnImageData = ReadImageDataUri(_onImage.Text),
             OffImageData = ReadImageDataUri(_offImage.Text)
         };
-        try
-        {
             var json = JsonSerializer.Serialize(model, new JsonSerializerOptions
             {
                 WriteIndented = true,
