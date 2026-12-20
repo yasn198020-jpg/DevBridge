@@ -55,6 +55,8 @@ public sealed class WidgetSizing
     public int MinHeightDp { get; set; }
     public int MaxWidthDp { get; set; }
     public int MaxHeightDp { get; set; }
+    public int RecommendedWidthDp { get; set; }
+    public int RecommendedHeightDp { get; set; }
     public bool HasPlacedWidgetInstances { get; set; }
 }
 
