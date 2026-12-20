@@ -77,6 +77,7 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                     <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                     <TextBlock Text="Размер макета:" VerticalAlignment="Center" Foreground="#B8C0CC" Margin="0,0,8,0"/>
@@ -105,6 +106,39 @@
 
                 <TextBlock Grid.Row="2" Text="Перетаскивайте элементы мышью. Координаты хранятся относительно размера макета."
                            Foreground="#8995A5" FontSize="11" Margin="2,10,2,0"/>
+                <Border Grid.Row="3" Background="#20262F" BorderBrush="#414A57" BorderThickness="1"
+                        CornerRadius="6" Padding="8,6" Margin="0,8,0,0">
+                    <DockPanel LastChildFill="True">
+                        <TextBlock DockPanel.Dock="Left" Text="ПАЛИТРА" Foreground="#91B9F5"
+                                   FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Tag="#FFFFFFFF" Background="#FFFFFFFF" ToolTip="Белый · #FFFFFFFF" Click="PaletteColor_Click" Width="27" Height="27" Margin="2" BorderBrush="#87909D"/>
+                                <Button Tag="#FFBDBDBD" Background="#FFBDBDBD" ToolTip="Светло-серый · #FFBDBDBD" Click="PaletteColor_Click" Width="27" Height="27" Margin="2"/>
+                                <Button Tag="#FF757575" Background="#FF757575" ToolTip="Серый · #FF757575" Click="PaletteColor_Click" Width="27" Height="27" Margin="2"/>
+                                <Button Tag="#FF424242" Background="#FF424242" ToolTip="Тёмно-серый · #FF424242" Click="PaletteColor_Click" Width="27" Height="27" Margin="2"/>
+                                <Button Tag="#FF000000" Background="#FF000000" ToolTip="Чёрный · #FF000000" Click="PaletteColor_Click" Width="27" Height="27" Margin="2" BorderBrush="#87909D"/>
+                                <Button Tag="#FFF44336" Background="#FFF44336" ToolTip="Красный · #FFF44336" Click="PaletteColor_Click" Width="27" Height="27" Margin="2"/>
+                                <Button Tag="#FFE91E63" Background="#FFE91E63" ToolTip="Розовый · #FFE91E63" Click="PaletteColor_Click" Width="27" Height="27" Margin="2"/>
+                                <Button Tag="#FF9C27B0" Background="#FF9C27B0" ToolTip="Фиолетовый · #FF9C27B0" Click="PaletteColor_Click" Width="27" Height="27" Margin="2"/>
+                                <Button Tag="#FF673AB7" Background="#FF673AB7" ToolTip="Глубокий фиолетовый · #FF673AB7" Click="PaletteColor_Click" Width="27" Height="27" Margin="2"/>
+                                <Button Tag="#FF3F51B5" Background="#FF3F51B5" ToolTip="Индиго · #FF3F51B5" Click="PaletteColor_Click" Width="27" Height="27" Margin="2"/>
+                                <Button Tag="#FF2196F3" Background="#FF2196F3" ToolTip="Синий · #FF2196F3" Click="PaletteColor_Click" Width="27" Height="27" Margin="2"/>
+                                <Button Tag="#FF03A9F4" Background="#FF03A9F4" ToolTip="Голубой · #FF03A9F4" Click="PaletteColor_Click" Width="27" Height="27" Margin="2"/>
+                                <Button Tag="#FF00BCD4" Background="#FF00BCD4" ToolTip="Бирюзовый · #FF00BCD4" Click="PaletteColor_Click" Width="27" Height="27" Margin="2"/>
+                                <Button Tag="#FF009688" Background="#FF009688" ToolTip="Зелёно-голубой · #FF009688" Click="PaletteColor_Click" Width="27" Height="27" Margin="2"/>
+                                <Button Tag="#FF4CAF50" Background="#FF4CAF50" ToolTip="Зелёный · #FF4CAF50" Click="PaletteColor_Click" Width="27" Height="27" Margin="2"/>
+                                <Button Tag="#FF8BC34A" Background="#FF8BC34A" ToolTip="Салатовый · #FF8BC34A" Click="PaletteColor_Click" Width="27" Height="27" Margin="2"/>
+                                <Button Tag="#FFCDDC39" Background="#FFCDDC39" ToolTip="Лайм · #FFCDDC39" Click="PaletteColor_Click" Width="27" Height="27" Margin="2"/>
+                                <Button Tag="#FFFFEB3B" Background="#FFFFEB3B" ToolTip="Жёлтый · #FFFFEB3B" Click="PaletteColor_Click" Width="27" Height="27" Margin="2"/>
+                                <Button Tag="#FFFFC107" Background="#FFFFC107" ToolTip="Янтарный · #FFFFC107" Click="PaletteColor_Click" Width="27" Height="27" Margin="2"/>
+                                <Button Tag="#FFFF9800" Background="#FFFF9800" ToolTip="Оранжевый · #FFFF9800" Click="PaletteColor_Click" Width="27" Height="27" Margin="2"/>
+                                <Button Tag="#FFFF5722" Background="#FFFF5722" ToolTip="Глубокий оранжевый · #FFFF5722" Click="PaletteColor_Click" Width="27" Height="27" Margin="2"/>
+                                <Button Tag="#FF795548" Background="#FF795548" ToolTip="Коричневый · #FF795548" Click="PaletteColor_Click" Width="27" Height="27" Margin="2"/>
+                            </WrapPanel>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
             </Grid>
 
             <Border Grid.Column="2" Background="{StaticResource PanelBrush}" Padding="10">
