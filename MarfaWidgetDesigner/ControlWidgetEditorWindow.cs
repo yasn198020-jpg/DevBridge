@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 
 namespace MarfaWidgetDesigner;
@@ -17,8 +18,6 @@ public enum ControlWidgetKind
 public sealed class ControlWidgetEditorWindow : Window
 {
     private readonly ControlWidgetKind _kind;
-    private readonly TextBox _deviceId = Field("");
-    private readonly TextBox _widgetId = Field("");
     private readonly TextBox _width = Field("160");
     private readonly TextBox _height = Field("72");
     private readonly TextBox _onLabel = Field("ВКЛ");
@@ -32,6 +31,7 @@ public sealed class ControlWidgetEditorWindow : Window
     private readonly TextBox _offImage = Field("");
     private readonly TextBlock _previewLabel = new();
     private readonly Border _preview = new();
+    private readonly System.Windows.Controls.Image _previewImage = new() { Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
     private bool _previewOn;
 
     public ControlWidgetEditorWindow(ControlWidgetKind kind)
@@ -61,14 +61,10 @@ public sealed class ControlWidgetEditorWindow : Window
         });
         form.Children.Add(new TextBlock
         {
-            Text = "Настройки MQTT-привязки и внешний вид. Экспорт сохраняет отдельный JSON-проект.",
+            Text = "Настройте внешний вид и размеры. MQTT-привязка будет добавлена позже.",
             Foreground = Brush("#B8C0CC"), TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 14)
         });
-
-        AddSection(form, "MQTT-привязка");
-        AddField(form, "ID устройства (deviceId)", _deviceId);
-        AddField(form, "ID элемента (widgetId)", _widgetId);
 
         AddSection(form, "Размер виджета (dp)");
         var dimensions = new Grid();
@@ -133,7 +129,14 @@ public sealed class ControlWidgetEditorWindow : Window
         _preview.BorderThickness = new Thickness(1);
         _preview.HorizontalAlignment = HorizontalAlignment.Center;
         _preview.VerticalAlignment = VerticalAlignment.Center;
-        _preview.Child = _previewLabel;
+        var previewContent = new Grid();
+        previewContent.Children.Add(_previewImage);
+        _previewLabel.VerticalAlignment = VerticalAlignment.Bottom;
+        _previewLabel.HorizontalAlignment = HorizontalAlignment.Stretch;
+        _previewLabel.Background = new SolidColorBrush(Color.FromArgb(150, 0, 0, 0));
+        _previewLabel.Padding = new Thickness(6, 4, 6, 4);
+        previewContent.Children.Add(_previewLabel);
+        _preview.Child = previewContent;
         _previewLabel.Text = isToggle ? "ВЫКЛ" : "КНОПКА";
         _previewLabel.FontSize = 19;
         _previewLabel.FontWeight = FontWeights.SemiBold;
@@ -163,7 +166,7 @@ public sealed class ControlWidgetEditorWindow : Window
         root.Children.Add(previewPanel);
 
         Content = root;
-        foreach (var box in new[] { _onLabel, _offLabel, _onColor, _offColor, _onTextColor, _offTextColor, _textSize })
+        foreach (var box in new[] { _onLabel, _offLabel, _onColor, _offColor, _onTextColor, _offTextColor, _textSize, _onImage, _offImage })
             box.TextChanged += (_, _) => UpdatePreview();
         UpdatePreview();
     }
@@ -245,8 +248,28 @@ public sealed class ControlWidgetEditorWindow : Window
         _preview.Background = BrushOrDefault(active ? _onColor.Text : _offColor.Text,
             active ? "#FF2E7D32" : "#FF245B91");
         _previewLabel.Foreground = BrushOrDefault(active ? _onTextColor.Text : _offTextColor.Text, "#FFFFFFFF");
+        _previewImage.Source = LoadPreviewImage(active ? _onImage.Text : _offImage.Text);
         if (int.TryParse(_textSize.Text, out var size))
             _previewLabel.FontSize = Math.Clamp(size, 10, 48);
+    }
+
+    private static BitmapImage? LoadPreviewImage(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return null;
+        try
+        {
+            var image = new BitmapImage();
+            image.BeginInit();
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.UriSource = new Uri(Path.GetFullPath(path), UriKind.Absolute);
+            image.EndInit();
+            image.Freeze();
+            return image;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private static SolidColorBrush BrushOrDefault(string value, string fallback)
@@ -289,8 +312,6 @@ public sealed class ControlWidgetEditorWindow : Window
             Type = _kind == ControlWidgetKind.Toggle ? "TOGGLE" : "BUTTON",
             WidthDp = width,
             HeightDp = height,
-            DeviceId = _deviceId.Text.Trim(),
-            WidgetId = _widgetId.Text.Trim(),
             OnLabel = _kind == ControlWidgetKind.Toggle ? _onLabel.Text : "",
             OffLabel = _offLabel.Text,
             OnColor = _onColor.Text.Trim(),
@@ -338,8 +359,6 @@ public sealed class ControlWidgetEditorWindow : Window
         public string Type { get; set; } = "";
         public int WidthDp { get; set; }
         public int HeightDp { get; set; }
-        public string DeviceId { get; set; } = "";
-        public string WidgetId { get; set; } = "";
         public string OnLabel { get; set; } = "";
         public string OffLabel { get; set; } = "";
         public string OnColor { get; set; } = "";
