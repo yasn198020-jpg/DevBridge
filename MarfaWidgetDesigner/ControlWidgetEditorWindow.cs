@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Input;
 using Microsoft.Win32;
 
 namespace MarfaWidgetDesigner;
@@ -40,6 +41,11 @@ public sealed class ControlWidgetEditorWindow : Window
     private readonly TextBox _imageY = Field("0");
     private readonly TextBlock _previewLabel = new();
     private readonly Border _preview = new();
+    private readonly Canvas _imageCanvas = new() { ClipToBounds = true };
+    private bool _draggingImage;
+    private Point _dragStart;
+    private int _dragStartX;
+    private int _dragStartY;
     private readonly System.Windows.Controls.Image _previewImage = new() { Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
     private readonly System.Windows.Controls.Image _previewOverlay = new() { Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
     private bool _previewOn;
@@ -160,10 +166,11 @@ public sealed class ControlWidgetEditorWindow : Window
         _preview.HorizontalAlignment = HorizontalAlignment.Center;
         _preview.VerticalAlignment = VerticalAlignment.Center;
         var previewContent = new Grid();
-        var imageCanvas = new Canvas { ClipToBounds = true };
-        imageCanvas.Children.Add(_previewImage);
-        imageCanvas.Children.Add(_previewOverlay);
-        previewContent.Children.Add(imageCanvas);
+        _imageCanvas.Children.Add(_previewImage);
+        _imageCanvas.Children.Add(_previewOverlay);
+        previewContent.Children.Add(_imageCanvas);
+        ConfigureImageDragging(_previewImage);
+        ConfigureImageDragging(_previewOverlay);
         _previewLabel.VerticalAlignment = VerticalAlignment.Bottom;
         _previewLabel.HorizontalAlignment = HorizontalAlignment.Stretch;
         _previewLabel.Background = new SolidColorBrush(Color.FromArgb(150, 0, 0, 0));
@@ -320,6 +327,58 @@ public sealed class ControlWidgetEditorWindow : Window
 
     private static SolidColorBrush Brush(string color) =>
         new((Color)ColorConverter.ConvertFromString(color)!);
+
+    private void ConfigureImageDragging(System.Windows.Controls.Image image)
+    {
+        image.Cursor = Cursors.SizeAll;
+        image.MouseLeftButtonDown += PreviewImage_MouseLeftButtonDown;
+        image.MouseMove += PreviewImage_MouseMove;
+        image.MouseLeftButtonUp += PreviewImage_MouseLeftButtonUp;
+    }
+
+    private void PreviewImage_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Image image || image.Source == null)
+            return;
+
+        _draggingImage = true;
+        _dragStart = e.GetPosition(_imageCanvas);
+        _dragStartX = ReadCoordinate(_imageX.Text);
+        _dragStartY = ReadCoordinate(_imageY.Text);
+        image.CaptureMouse();
+        e.Handled = true;
+    }
+
+    private void PreviewImage_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_draggingImage || e.LeftButton != MouseButtonState.Pressed)
+            return;
+
+        var widgetWidth = ReadPositive(_width.Text, 160);
+        var widgetHeight = ReadPositive(_height.Text, 72);
+        var scaleX = _preview.Width / widgetWidth;
+        var scaleY = _preview.Height / widgetHeight;
+        if (scaleX <= 0 || scaleY <= 0)
+            return;
+
+        var current = e.GetPosition(_imageCanvas);
+        var x = _dragStartX + (int)Math.Round((current.X - _dragStart.X) / scaleX);
+        var y = _dragStartY + (int)Math.Round((current.Y - _dragStart.Y) / scaleY);
+        _imageX.Text = x.ToString();
+        _imageY.Text = y.ToString();
+        e.Handled = true;
+    }
+
+    private void PreviewImage_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (!_draggingImage)
+            return;
+
+        _draggingImage = false;
+        if (sender is System.Windows.Controls.Image image && image.IsMouseCaptured)
+            image.ReleaseMouseCapture();
+        e.Handled = true;
+    }
 
     private void UpdatePreview()
     {
