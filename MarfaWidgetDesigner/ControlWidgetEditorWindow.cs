@@ -25,6 +25,8 @@ public sealed class ControlWidgetEditorWindow : Window
     private readonly TextBox _offLabel = Field("Кнопка");
     private readonly TextBox _onColor = Field("#FF2E7D32");
     private readonly TextBox _offColor = Field("#FF245B91");
+    private readonly TextBox _onBackgroundOpacity = Field("100");
+    private readonly TextBox _offBackgroundOpacity = Field("100");
     private readonly TextBox _onTextColor = Field("#FFFFFFFF");
     private readonly TextBox _offTextColor = Field("#FFFFFFFF");
     private readonly TextBox _textSize = Field("19");
@@ -115,6 +117,22 @@ public sealed class ControlWidgetEditorWindow : Window
         AddColorColumn(colors, 0, "Фон ВКЛ", _onColor, "Текст ВКЛ", _onTextColor);
         AddColorColumn(colors, 1, "Фон ВЫКЛ / кнопки", _offColor, "Текст ВЫКЛ / кнопки", _offTextColor);
         form.Children.Add(colors);
+        AddSection(form, "Прозрачность фона (%)");
+        var opacityLayout = new Grid();
+        opacityLayout.ColumnDefinitions.Add(new ColumnDefinition());
+        opacityLayout.ColumnDefinitions.Add(new ColumnDefinition());
+        var onOpacityPanel = new StackPanel { Margin = new Thickness(0, 0, 8, 0) };
+        onOpacityPanel.Children.Add(Label("Фон ВКЛ"));
+        onOpacityPanel.Children.Add(_onBackgroundOpacity);
+        AddSlider(onOpacityPanel, _onBackgroundOpacity, 0, 100);
+        var offOpacityPanel = new StackPanel();
+        offOpacityPanel.Children.Add(Label("Фон ВЫКЛ / кнопки"));
+        offOpacityPanel.Children.Add(_offBackgroundOpacity);
+        AddSlider(offOpacityPanel, _offBackgroundOpacity, 0, 100);
+        opacityLayout.Children.Add(onOpacityPanel);
+        Grid.SetColumn(offOpacityPanel, 1);
+        opacityLayout.Children.Add(offOpacityPanel);
+        form.Children.Add(opacityLayout);
         AddField(form, "Размер текста (10–48 sp)", _textSize);
         AddSlider(form, _textSize, 10, 48);
         var textLayout = new Grid();
@@ -220,7 +238,7 @@ public sealed class ControlWidgetEditorWindow : Window
         root.Children.Add(previewPanel);
 
         Content = root;
-        foreach (var box in new[] { _onLabel, _offLabel, _onColor, _offColor, _onTextColor, _offTextColor, _textSize, _baseImage, _onOverlayImage, _offOverlayImage, _width, _height, _imageWidth, _imageHeight, _imageX, _imageY, _textX, _textY })
+        foreach (var box in new[] { _onLabel, _offLabel, _onColor, _offColor, _onTextColor, _offTextColor, _onBackgroundOpacity, _offBackgroundOpacity, _textSize, _baseImage, _onOverlayImage, _offOverlayImage, _width, _height, _imageWidth, _imageHeight, _imageX, _imageY, _textX, _textY })
             box.TextChanged += (_, _) => UpdatePreview();
         foreach (var check in new[] { _showImageOn, _showImageOff, _onOverlayEnabled, _offOverlayEnabled })
         {
@@ -447,8 +465,10 @@ public sealed class ControlWidgetEditorWindow : Window
         _previewLabel.Visibility = string.IsNullOrWhiteSpace(_previewLabel.Text)
             ? Visibility.Collapsed
             : Visibility.Visible;
-        _preview.Background = BrushOrDefault(active ? _onColor.Text : _offColor.Text,
-            active ? "#FF2E7D32" : "#FF245B91");
+        _preview.Background = BrushWithOpacity(
+            active ? _onColor.Text : _offColor.Text,
+            active ? "#FF2E7D32" : "#FF245B91",
+            ReadOpacity(active ? _onBackgroundOpacity.Text : _offBackgroundOpacity.Text));
         _previewLabel.Foreground = BrushOrDefault(active ? _onTextColor.Text : _offTextColor.Text, "#FFFFFFFF");
         var imageVisible = active ? _showImageOn.IsChecked == true : _showImageOff.IsChecked == true;
         _previewImage.Source = imageVisible ? LoadPreviewImage(_baseImage.Text) : null;
@@ -501,6 +521,17 @@ public sealed class ControlWidgetEditorWindow : Window
         }
     }
 
+    private static int ReadOpacity(string value) =>
+        int.TryParse(value, out var parsed) ? Math.Clamp(parsed, 0, 100) : 100;
+
+    private static SolidColorBrush BrushWithOpacity(string value, string fallback, int opacity)
+    {
+        var brush = BrushOrDefault(value, fallback);
+        var color = brush.Color;
+        color.A = (byte)Math.Round(color.A * (opacity / 100.0));
+        return new SolidColorBrush(color);
+    }
+
     private static SolidColorBrush BrushOrDefault(string value, string fallback)
     {
         try { return Brush(value); }
@@ -551,6 +582,8 @@ public sealed class ControlWidgetEditorWindow : Window
             OffLabel = _offLabel.Text,
             OnColor = _onColor.Text.Trim(),
             OffColor = _offColor.Text.Trim(),
+            OnBackgroundOpacity = ReadOpacity(_onBackgroundOpacity.Text),
+            OffBackgroundOpacity = ReadOpacity(_offBackgroundOpacity.Text),
             OnTextColor = _onTextColor.Text.Trim(),
             OffTextColor = _offTextColor.Text.Trim(),
             TextSize = size,
@@ -609,6 +642,8 @@ public sealed class ControlWidgetEditorWindow : Window
         public string OffLabel { get; set; } = "";
         public string OnColor { get; set; } = "";
         public string OffColor { get; set; } = "";
+        public int OnBackgroundOpacity { get; set; } = 100;
+        public int OffBackgroundOpacity { get; set; } = 100;
         public string OnTextColor { get; set; } = "";
         public string OffTextColor { get; set; } = "";
         public int TextSize { get; set; }
