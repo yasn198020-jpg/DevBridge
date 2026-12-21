@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO;
 using System.Net.Http;
 using System.Reflection;
 using System.Security.Cryptography;
@@ -115,14 +116,16 @@ internal static class UpdaterService
 
         await File.WriteAllTextAsync(scriptPath, script);
 
-        Process.Start(new ProcessStartInfo
+        var updaterProcess = Process.Start(new ProcessStartInfo
         {
             FileName = "powershell.exe",
             Arguments = $"-NoProfile -ExecutionPolicy Bypass -File \"{scriptPath}\"",
             UseShellExecute = false,
             CreateNoWindow = true,
             WorkingDirectory = tempDirectory
-        }) ?? throw new InvalidOperationException("Не удалось запустить установщик обновления.");
+        });
+        if (updaterProcess is null)
+            throw new InvalidOperationException("Не удалось запустить установщик обновления.");
 
         Application.Current.Shutdown();
     }
