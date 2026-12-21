@@ -28,6 +28,8 @@ public sealed class ControlWidgetEditorWindow : Window
     private readonly TextBox _onTextColor = Field("#FFFFFFFF");
     private readonly TextBox _offTextColor = Field("#FFFFFFFF");
     private readonly TextBox _textSize = Field("19");
+    private readonly TextBox _textX = Field("0");
+    private readonly TextBox _textY = Field("0");
     private readonly TextBox _baseImage = Field("");
     private readonly CheckBox _showImageOn = new() { Content = "Показывать при ВКЛ", IsChecked = true, Foreground = Brushes.White };
     private readonly CheckBox _showImageOff = new() { Content = "Показывать при ВЫКЛ", IsChecked = true, Foreground = Brushes.White };
@@ -43,6 +45,7 @@ public sealed class ControlWidgetEditorWindow : Window
     private readonly Border _preview = new();
     private readonly Canvas _imageCanvas = new() { ClipToBounds = true };
     private bool _draggingImage;
+    private bool _draggingText;
     private Point _dragStart;
     private int _dragStartX;
     private int _dragStartY;
@@ -114,6 +117,12 @@ public sealed class ControlWidgetEditorWindow : Window
         form.Children.Add(colors);
         AddField(form, "Размер текста (10–48 sp)", _textSize);
         AddSlider(form, _textSize, 10, 48);
+        var textLayout = new Grid();
+        textLayout.ColumnDefinitions.Add(new ColumnDefinition());
+        textLayout.ColumnDefinitions.Add(new ColumnDefinition());
+        AddImageLayoutField(textLayout, 0, "Позиция текста X", _textX);
+        AddImageLayoutField(textLayout, 1, "Позиция текста Y", _textY);
+        form.Children.Add(textLayout);
 
         AddSection(form, "Основное изображение");
         AddImagePicker(form, "Добавить картинку", _baseImage);
@@ -171,11 +180,16 @@ public sealed class ControlWidgetEditorWindow : Window
         previewContent.Children.Add(_imageCanvas);
         ConfigureImageDragging(_previewImage);
         ConfigureImageDragging(_previewOverlay);
-        _previewLabel.VerticalAlignment = VerticalAlignment.Bottom;
-        _previewLabel.HorizontalAlignment = HorizontalAlignment.Stretch;
+        _previewLabel.VerticalAlignment = VerticalAlignment.Top;
+        _previewLabel.HorizontalAlignment = HorizontalAlignment.Left;
         _previewLabel.Background = new SolidColorBrush(Color.FromArgb(150, 0, 0, 0));
         _previewLabel.Padding = new Thickness(6, 4, 6, 4);
-        previewContent.Children.Add(_previewLabel);
+        _previewLabel.Width = _preview.Width;
+        _previewLabel.Cursor = Cursors.SizeAll;
+        _previewLabel.MouseLeftButtonDown += PreviewText_MouseLeftButtonDown;
+        _previewLabel.MouseMove += PreviewText_MouseMove;
+        _previewLabel.MouseLeftButtonUp += PreviewText_MouseLeftButtonUp;
+        _imageCanvas.Children.Add(_previewLabel);
         _preview.Child = previewContent;
         _previewLabel.Text = isToggle ? "ВЫКЛ" : "КНОПКА";
         _previewLabel.FontSize = 19;
@@ -206,7 +220,7 @@ public sealed class ControlWidgetEditorWindow : Window
         root.Children.Add(previewPanel);
 
         Content = root;
-        foreach (var box in new[] { _onLabel, _offLabel, _onColor, _offColor, _onTextColor, _offTextColor, _textSize, _baseImage, _onOverlayImage, _offOverlayImage, _width, _height, _imageWidth, _imageHeight, _imageX, _imageY })
+        foreach (var box in new[] { _onLabel, _offLabel, _onColor, _offColor, _onTextColor, _offTextColor, _textSize, _baseImage, _onOverlayImage, _offOverlayImage, _width, _height, _imageWidth, _imageHeight, _imageX, _imageY, _textX, _textY })
             box.TextChanged += (_, _) => UpdatePreview();
         foreach (var check in new[] { _showImageOn, _showImageOff, _onOverlayEnabled, _offOverlayEnabled })
         {
@@ -380,6 +394,48 @@ public sealed class ControlWidgetEditorWindow : Window
         e.Handled = true;
     }
 
+    private void PreviewText_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(_previewLabel.Text))
+            return;
+
+        _draggingText = true;
+        _dragStart = e.GetPosition(_imageCanvas);
+        _dragStartX = ReadCoordinate(_textX.Text);
+        _dragStartY = ReadCoordinate(_textY.Text);
+        _previewLabel.CaptureMouse();
+        e.Handled = true;
+    }
+
+    private void PreviewText_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_draggingText || e.LeftButton != MouseButtonState.Pressed)
+            return;
+
+        var widgetWidth = ReadPositive(_width.Text, 160);
+        var widgetHeight = ReadPositive(_height.Text, 72);
+        var scaleX = _preview.Width / widgetWidth;
+        var scaleY = _preview.Height / widgetHeight;
+        if (scaleX <= 0 || scaleY <= 0)
+            return;
+
+        var current = e.GetPosition(_imageCanvas);
+        _textX.Text = (_dragStartX + (int)Math.Round((current.X - _dragStart.X) / scaleX)).ToString();
+        _textY.Text = (_dragStartY + (int)Math.Round((current.Y - _dragStart.Y) / scaleY)).ToString();
+        e.Handled = true;
+    }
+
+    private void PreviewText_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (!_draggingText)
+            return;
+
+        _draggingText = false;
+        if (_previewLabel.IsMouseCaptured)
+            _previewLabel.ReleaseMouseCapture();
+        e.Handled = true;
+    }
+
     private void UpdatePreview()
     {
         var isToggle = _kind == ControlWidgetKind.Toggle;
@@ -413,6 +469,9 @@ public sealed class ControlWidgetEditorWindow : Window
         Canvas.SetTop(_previewImage, ReadCoordinate(_imageY.Text) * scaleY);
         Canvas.SetLeft(_previewOverlay, ReadCoordinate(_imageX.Text) * scaleX);
         Canvas.SetTop(_previewOverlay, ReadCoordinate(_imageY.Text) * scaleY);
+        _previewLabel.Width = _preview.Width;
+        Canvas.SetLeft(_previewLabel, ReadCoordinate(_textX.Text) * scaleX);
+        Canvas.SetTop(_previewLabel, ReadCoordinate(_textY.Text) * scaleY);
         if (int.TryParse(_textSize.Text, out var size))
             _previewLabel.FontSize = Math.Clamp(size, 10, 48);
     }
@@ -455,7 +514,9 @@ public sealed class ControlWidgetEditorWindow : Window
             !int.TryParse(_imageWidth.Text, out var imageWidth) || imageWidth < 1 ||
             !int.TryParse(_imageHeight.Text, out var imageHeight) || imageHeight < 1 ||
             !int.TryParse(_imageX.Text, out var imageX) ||
-            !int.TryParse(_imageY.Text, out var imageY))
+            !int.TryParse(_imageY.Text, out var imageY) ||
+            !int.TryParse(_textX.Text, out var textX) ||
+            !int.TryParse(_textY.Text, out var textY))
         {
             MessageBox.Show(this, "Размеры изображения должны быть положительными, координаты могут быть отрицательными (dp).", "Проверьте параметры",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -497,6 +558,8 @@ public sealed class ControlWidgetEditorWindow : Window
             ImageHeightDp = imageHeight,
             ImageXDp = imageX,
             ImageYDp = imageY,
+            TextXDp = textX,
+            TextYDp = textY,
             ImageData = ReadImageDataUri(_baseImage.Text),
             ShowImageOn = _showImageOn.IsChecked == true,
             ShowImageOff = _showImageOff.IsChecked == true,
@@ -553,6 +616,8 @@ public sealed class ControlWidgetEditorWindow : Window
         public int ImageHeightDp { get; set; }
         public int ImageXDp { get; set; }
         public int ImageYDp { get; set; }
+        public int TextXDp { get; set; }
+        public int TextYDp { get; set; }
         public string? ImageData { get; set; }
         public bool ShowImageOn { get; set; }
         public bool ShowImageOff { get; set; }
