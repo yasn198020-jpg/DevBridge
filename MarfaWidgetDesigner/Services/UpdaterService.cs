@@ -99,13 +99,13 @@ internal static class UpdaterService
 
         var script = $"""
             $ErrorActionPreference = 'Stop'
-            $processId = {Environment.ProcessId}
+            $targetPid = {Environment.ProcessId}
             $archive = {Ps(archivePath)}
             $destination = {Ps(baseDirectory)}
             $exe = {Ps(executable)}
             $temp = {Ps(tempDirectory)}
 
-            Wait-Process -Id $processId
+            Wait-Process -Id $targetPid
             Expand-Archive -LiteralPath $archive -DestinationPath $destination -Force
             Start-Process -FilePath $exe -WorkingDirectory $destination
             Start-Sleep -Seconds 2
