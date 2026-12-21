@@ -40,8 +40,8 @@ public sealed class ControlWidgetEditorWindow : Window
     private readonly TextBox _imageY = Field("0");
     private readonly TextBlock _previewLabel = new();
     private readonly Border _preview = new();
-    private readonly System.Windows.Controls.Image _previewImage = new() { Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-    private readonly System.Windows.Controls.Image _previewOverlay = new() { Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+    private readonly System.Windows.Controls.Image _previewImage = new() { Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+    private readonly System.Windows.Controls.Image _previewOverlay = new() { Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
     private bool _previewOn;
 
     public ControlWidgetEditorWindow(ControlWidgetKind kind)
