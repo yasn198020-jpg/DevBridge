@@ -270,7 +270,7 @@ public sealed class ControlWidgetEditorWindow : Window
         panel.Children.Add(Label(title));
         input.Margin = new Thickness(0, 3, 0, 2);
         panel.Children.Add(input);
-        AddSlider(panel, input, title == "Позиция X" || title == "Позиция Y" ? -500 : 1, 500);
+        AddSlider(panel, input, title.StartsWith("Позиция", StringComparison.Ordinal) ? -500 : 1, 500);
         Grid.SetColumn(panel, column);
         grid.Children.Add(panel);
     }
