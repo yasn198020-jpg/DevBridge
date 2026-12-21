@@ -214,7 +214,10 @@ public sealed class DrawingOverlayWindow : Window
     private void Canvas_MouseDown(object sender, MouseButtonEventArgs e)
     {
         if (_mode is ToolMode.Brush or ToolMode.Eraser)
+        {
+            PushUndo();
             return;
+        }
 
         _shapeStart = e.GetPosition(_inkCanvas);
         _shapeInProgress = true;
