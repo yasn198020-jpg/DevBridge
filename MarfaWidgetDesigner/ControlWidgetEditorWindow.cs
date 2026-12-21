@@ -151,8 +151,10 @@ public sealed class ControlWidgetEditorWindow : Window
 
         AddSection(form, "Прозрачная дорисовка поверх картинки");
         AddImagePicker(form, "Слой дорисовки ВКЛ", _onOverlayImage);
+        AddOverlayDrawingButton(form, "Нарисовать дорисовку ВКЛ", _onOverlayImage);
         form.Children.Add(_onOverlayEnabled);
         AddImagePicker(form, "Слой дорисовки ВЫКЛ", _offOverlayImage);
+        AddOverlayDrawingButton(form, "Нарисовать дорисовку ВЫКЛ", _offOverlayImage);
         form.Children.Add(_offOverlayEnabled);
         AddSection(form, "Размер и положение изображения (dp)");
         var imageLayout = new Grid();
@@ -280,6 +282,26 @@ public sealed class ControlWidgetEditorWindow : Window
         row.Children.Add(browse);
         parent.Children.Add(Label(title));
         parent.Children.Add(row);
+    }
+
+    private void AddOverlayDrawingButton(Panel parent, string title, TextBox target)
+    {
+        var button = new Button
+        {
+            Content = title,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Padding = new Thickness(12, 6, 12, 6),
+            Margin = new Thickness(0, 0, 0, 8)
+        };
+        button.Click += (_, _) =>
+        {
+            var editor = new DrawingOverlayWindow(_baseImage.Text, target.Text, path => target.Text = path)
+            {
+                Owner = this
+            };
+            editor.ShowDialog();
+        };
+        parent.Children.Add(button);
     }
 
     private void AddImageLayoutField(Grid grid, int column, string title, TextBox input)
